@@ -1,0 +1,78 @@
+=== Headline: late delivery (percentage points) ===
+                  (1) No.. (2) + .. (3) + .. (4) Of..  (5) Peak
+Dependent Var.:    late_pp  late_pp  late_pp  late_pp   late_pp
+                                                               
+Constant          11.3***                                      
+                  (0.170)                                      
+workload_grp = 2   2.24***  2.53***  2.08***  3.11***  0.968***
+                  (0.132)  (0.129)  (0.124)  (0.164)  (0.166)  
+workload_grp = 3   6.35***  5.95***  5.34***  7.60***  3.60*** 
+                  (0.199)  (0.192)  (0.178)  (0.274)  (0.213)  
+workload_grp = 4+ 10.3***   8.90***  8.54*** 12.2***   6.58*** 
+                  (0.294)  (0.284)  (0.246)  (0.509)  (0.268)  
+distance_km                 3.60***  3.99***  3.57***  4.35*** 
+                           (0.100)  (0.085)  (0.110)  (0.106)  
+Fixed-Effects:    -------- -------- -------- -------- ---------
+da_id                   No      Yes      Yes      Yes       Yes
+day-hour                No      Yes      Yes      Yes       Yes
+courier_id              No       No      Yes      Yes       Yes
+_________________ ________ ________ ________ ________ _________
+S.E.: Clustered   by: co.. by: co.. by: co.. by: co.. by: cou..
+Observations       546,364  546,364  546,319  203,659   342,519
+R2                 0.01019  0.04212  0.10468  0.12002   0.11115
+Within R2               --  0.01381  0.01401  0.01745   0.01282
+---
+Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+=== Secondary: delivery duration (minutes) ===
+                  (1) No con.. (3) + Cour.. (4) Off-peak     (5) Peak
+Dependent Var.:   duration_min duration_min duration_min duration_min
+                                                                     
+Constant             27.5***                                         
+                     (0.136)                                         
+workload_grp = 2      0.959***      1.58***      1.98***      1.22***
+                     (0.070)       (0.037)      (0.046)      (0.048) 
+workload_grp = 3      3.64***       3.34***      3.90***      2.86***
+                     (0.098)       (0.052)      (0.068)      (0.064) 
+workload_grp = 4+     7.73***       5.87***      5.92***      5.32***
+                     (0.136)       (0.076)      (0.123)      (0.085) 
+distance_km                         6.30***      5.66***      6.75***
+                                   (0.030)      (0.043)      (0.035) 
+Fixed-Effects:    ------------ ------------ ------------ ------------
+da_id                       No          Yes          Yes          Yes
+day-hour                    No          Yes          Yes          Yes
+courier_id                  No          Yes          Yes          Yes
+_________________ ____________ ____________ ____________ ____________
+S.E.: Clustered   by: courie.. by: courie.. by: courie.. by: courie..
+Observations           546,364      546,319      203,659      342,519
+R2                     0.04729      0.48906      0.45949      0.49027
+Within R2                   --      0.26736      0.25827      0.27418
+---
+Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+=== Sensitivity of column (3) ===
+                  headline drop e.. + promi.. + rest..
+Dependent Var.:    late_pp  late_pp   late_pp  late_pp
+                                                      
+workload_grp = 2   2.08***  2.09***  2.09***   2.48***
+                  (0.124)  (0.124)  (0.125)   (0.120) 
+workload_grp = 3   5.34***  5.35***  5.55***   5.78***
+                  (0.178)  (0.178)  (0.179)   (0.171) 
+workload_grp = 4+  8.54***  8.55***  9.31***   9.11***
+                  (0.246)  (0.246)  (0.246)   (0.234) 
+distance_km        3.99***  3.99***  5.57***   3.79***
+                  (0.085)  (0.085)  (0.100)   (0.090) 
+promised_min                        -0.306***         
+                                    (0.011)           
+Fixed-Effects:    -------- -------- --------- --------
+da_id                  Yes      Yes       Yes      Yes
+day-hour               Yes      Yes       Yes      Yes
+courier_id             Yes      Yes       Yes      Yes
+poi_id                  No       No        No      Yes
+_________________ ________ ________ _________ ________
+S.E.: Clustered   by: co.. by: co.. by: cou.. by: co..
+Observations       546,319  546,289   546,319  546,061
+R2                 0.10468  0.10466   0.10765  0.13593
+Within R2          0.01401  0.01401   0.01728  0.01344
+---
+Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1

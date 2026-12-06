@@ -2,6 +2,8 @@ Milestone 3/data/raw/*
 !Milestone 3/data/raw/.gitkeep
 Milestone 3/data/processed/*
 !Milestone 3/data/processed/.gitkeep
+Milestone 4/data/raw/*
+Milestone 4/data/processed/*
 tmp/
 .Rhistory
 .RData
