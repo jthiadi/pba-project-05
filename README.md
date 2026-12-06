@@ -10,7 +10,7 @@ How does multi-order courier workload relate to delivery lateness and courier pr
 |---|---|
 | [Milestone 2](Milestone%202/) | Research proposal and planned methodology |
 | [Milestone 3](Milestone%203/) | Report PDF, figures, R code, small datasets, and codebook |
-| [Milestone 4](Milestone%204/) | First analysis: regression table with bootstrap confidence intervals, and the R code behind it |
+| [Milestone 4](Milestone%204/) | Headline: regression table with bootstrap confidence intervals, and the R code behind it |
 
 Each folder contains its own README and instructions.
 
