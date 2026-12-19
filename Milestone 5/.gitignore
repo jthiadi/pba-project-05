@@ -1,0 +1,26 @@
+# Data: raw files are downloaded by R/01_download.R; processed files are rebuilt by the scripts
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/processed/*_log.csv
+
+# Reference PDFs come from the Meituan repo (see README); not redistributed here
+references/*.pdf
+
+# R / Quarto clutter
+.Rhistory
+.RData
+.Rproj.user/
+.quarto/
+article/*_files/
+article/*.html
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Quick test runs of the bootstrap (N_BOOT < 1000)
+output/tables/*_test.csv
+output/logs/*_test.txt
+!output/tables/peak_test.csv

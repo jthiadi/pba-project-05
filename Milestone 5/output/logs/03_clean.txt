@@ -1,0 +1,82 @@
+==== Sample construction ====
+  Raw waybill rows (dispatch records)                     654,343
+  Unique orders                                           568,546
+  Orders accepted by a courier                            568,546
+  ... with a valid delivery time                          568,545
+  Orders not matched to a wave: 0 
+  Pre-booked orders (dropped from analysis, kept for workload) 22,181
+  ANALYSIS SAMPLE: completed on-demand orders             546,364
+  Couriers in analysis sample                             4,890
+  Extreme orders in sample (duration > 180 min or distance > 15 km) 30
+  Orders in sample with missing prep time                 7,444
+  Solo orders in sample (bundle of one)                   78,817
+  Bundled orders in sample (carried with others)          467,547
+
+==== Workload check against dispatch snapshots ====
+                                      measure       value
+                                       <char>       <num>
+1:                          Courier snapshots  62044.0000
+2:       Snapshots where counts match exactly      0.9670
+3: Snapshots where counts differ by at most 1      0.9955
+4:                      Correlation of counts      0.9930
+5:                        Mean count, Meituan      2.0262
+6:                           Mean count, ours      2.0121
+7:                   Orders listed by Meituan 125715.0000
+8:   ... that our rule also counts as in hand      0.9867
+
+  Cross-table (rows = Meituan count, cols = our count, capped at 6):
+       ours
+meituan     0     1     2     3     4     5     6
+      0 18471   191     5     0     0     0     0
+      1   277  9437   137     3     0     0     0
+      2    77   270 10659    93    10     0     0
+      3    17    43   206  8321    95     8     0
+      4     6    11    35   136  6285    81     8
+      5     0     1    11    16   116  3775    48
+      6     0     0     0     5    12    46  3132
+
+==== Quick look at the analysis sample ====
+   workload_grp orders share late_rate mean_duration
+         <fctr>  <int> <num>     <num>         <num>
+1:            1 178093 0.326     0.113          27.5
+2:            2 187888 0.344     0.136          28.5
+3:            3 100039 0.183     0.177          31.2
+4:           4+  80344 0.147     0.216          35.2
+  distance_km        pickup_km            prep_min         promised_min   
+ Min.   : 0.0000   Min.   :7.740e-05   Min.   : 0.01667   Min.   : 30.00  
+ 1st Qu.: 0.8682   1st Qu.:2.086e-01   1st Qu.:10.03333   1st Qu.: 30.20  
+ Median : 1.4574   Median :4.703e-01   Median :12.26667   Median : 35.08  
+ Mean   : 1.5941   Mean   :5.950e-01   Mean   :11.80257   Mean   : 37.83  
+ 3rd Qu.: 2.1650   3rd Qu.:8.225e-01   3rd Qu.:15.23333   3rd Qu.: 42.22  
+ Max.   :18.7782   Max.   :1.963e+01   Max.   :73.88333   Max.   :425.10  
+                                       NAs    :7444                       
+   wave_size     
+ Min.   : 1.000  
+ 1st Qu.: 2.000  
+ Median : 4.000  
+ Mean   : 5.178  
+ 3rd Qu.: 7.000  
+ Max.   :59.000  
+                 
+
+==== Bundles vs Meituan's delivery waves ====
+  Orders by bundled status and period:
+Key: <peak, bundled>
+    peak bundled orders late_rate mean_wait mean_carry
+   <int>   <int>  <int>     <num>     <num>      <num>
+1:     0       0  58856     0.049      23.6       19.2
+2:     0       1 210621     0.148      27.9       23.9
+3:     1       0  19961     0.063      26.6       20.9
+4:     1       1 256926     0.177      32.7       27.8
+  Bundle size vs wave size (orders): exact match share = 0.997 | correlation = 0.999 
+  Orders by bundle size (capped at 7):
+Key: <bundle_size>
+   bundle_size      N
+         <int>  <int>
+1:           1  78817
+2:           2  96368
+3:           3  81273
+4:           4  61952
+5:           5  45700
+6:           6  34670
+7:           7 147584

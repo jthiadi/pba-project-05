@@ -1,0 +1,74 @@
+NOTE: 0/0/110 fixed-effect singletons were removed (110 observations).
+NOTE: 0/0/54 fixed-effect singletons were removed (54 observations).
+NOTE: 0/0/164 fixed-effect singletons were removed (164 observations).
+                                   m_off          m_peak            m_int
+                                Off-peak            Peak       Interacted
+Dependent Var.:                  late_pp         late_pp          late_pp
+                                                                         
+workload_grp = 2         2.94*** (0.150) 0.580** (0.193)  2.94*** (0.150)
+workload_grp = 3         7.38*** (0.239) 2.96*** (0.235)  7.38*** (0.239)
+workload_grp = 4+        12.4*** (0.411) 5.64*** (0.286)  12.4*** (0.411)
+distance_km              3.50*** (0.101) 4.59*** (0.115)  3.50*** (0.101)
+peak x workload_grp = 2                                  -2.36*** (0.231)
+peak x workload_grp = 3                                  -4.42*** (0.306)
+peak x workload_grp = 4+                                 -6.77*** (0.458)
+distance_km x peak                                        1.10*** (0.135)
+Fixed-Effects:           --------------- --------------- ----------------
+da_id                                Yes             Yes               No
+day_hour                             Yes             Yes               No
+courier_id                           Yes             Yes               No
+da_id-peak                            No              No              Yes
+day_hour-peak                         No              No              Yes
+courier_id-peak                       No              No              Yes
+________________________ _______________ _______________ ________________
+S.E.: Clustered           by: courier_id  by: courier_id   by: courier_id
+Observations                     269,367         276,833          546,200
+R2                               0.11568         0.11390          0.11780
+Within R2                        0.01704         0.01283          0.01466
+---
+Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Check: interaction terms equal peak minus off-peak split coefficients:
+                      interaction split_diff
+workload_grp::2:peak    -2.362208  -2.362201
+workload_grp::3:peak    -4.421631  -4.421609
+workload_grp::4+:peak   -6.774632  -6.774624
+
+Joint test that all three peak differences are zero: F = 107.1, p = 3.9e-67
+
+Running 1000 courier-cluster bootstrap replications...
+  rep 50 - 2.8 min
+  rep 100 - 5.6 min
+  rep 150 - 8.7 min
+  rep 200 - 11.4 min
+  rep 250 - 14.3 min
+  rep 300 - 17.3 min
+  rep 350 - 20.4 min
+  rep 400 - 23.2 min
+  rep 450 - 26 min
+  rep 500 - 29.1 min
+  rep 550 - 32.2 min
+  rep 600 - 34.8 min
+  rep 650 - 37.8 min
+  rep 700 - 40.6 min
+  rep 750 - 43.3 min
+  rep 800 - 46 min
+  rep 850 - 48.7 min
+  rep 900 - 51.6 min
+  rep 950 - 54.4 min
+  rep 1000 - 57.3 min
+Bootstrap time: 57.3 min
+                   term estimate ci_low ci_high boot_se     B
+                 <char>    <num>  <num>   <num>   <num> <int>
+ 1:      all:workload_2     2.08  1.823   2.320   0.126  1000
+ 2:      all:workload_3     5.34  4.991   5.668   0.176  1000
+ 3:     all:workload_4+     8.54  8.035   8.988   0.248  1000
+ 4:  offpeak:workload_2     2.94  2.650   3.217   0.148  1000
+ 5:  offpeak:workload_3     7.38  6.956   7.849   0.233  1000
+ 6: offpeak:workload_4+    12.41 11.638  13.265   0.412  1000
+ 7:     peak:workload_2     0.58  0.157   0.965   0.198  1000
+ 8:     peak:workload_3     2.96  2.505   3.422   0.233  1000
+ 9:    peak:workload_4+     5.64  5.061   6.173   0.285  1000
+10:      gap:workload_2    -2.36 -2.805  -1.923   0.234  1000
+11:      gap:workload_3    -4.42 -5.044  -3.820   0.304  1000
+12:     gap:workload_4+    -6.77 -7.721  -5.938   0.460  1000

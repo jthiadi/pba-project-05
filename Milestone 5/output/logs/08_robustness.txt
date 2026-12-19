@@ -1,0 +1,101 @@
+==== Check 1: peak windows ====
+Share of orders at peak - main (Meituan): 0.507 | meal-time (Milestones 3-4): 0.627 
+Key: <main, meal>
+    main  meal      N
+   <int> <int>  <int>
+1:     0     0 192496
+2:     0     1  76981
+3:     1     0  11290
+4:     1     1 265597
+Main (Meituan): 10:45-13:00, 17:00-19:00: joint test of the three peak differences F = 107.1, p = 3.9e-67
+Meal-time: 11:00-14:00, 17:00-20:00: joint test of the three peak differences F = 75.5, p = 1e-47
+                                  definition              period        term
+                                      <char>              <char>      <char>
+ 1: Main (Meituan): 10:45-13:00, 17:00-19:00            Off-peak  workload_2
+ 2: Main (Meituan): 10:45-13:00, 17:00-19:00            Off-peak  workload_3
+ 3: Main (Meituan): 10:45-13:00, 17:00-19:00            Off-peak workload_4+
+ 4: Main (Meituan): 10:45-13:00, 17:00-19:00                Peak  workload_2
+ 5: Main (Meituan): 10:45-13:00, 17:00-19:00                Peak  workload_3
+ 6: Main (Meituan): 10:45-13:00, 17:00-19:00                Peak workload_4+
+ 7: Main (Meituan): 10:45-13:00, 17:00-19:00 Peak minus off-peak  workload_2
+ 8: Main (Meituan): 10:45-13:00, 17:00-19:00 Peak minus off-peak  workload_3
+ 9: Main (Meituan): 10:45-13:00, 17:00-19:00 Peak minus off-peak workload_4+
+10:      Meal-time: 11:00-14:00, 17:00-20:00            Off-peak  workload_2
+11:      Meal-time: 11:00-14:00, 17:00-20:00            Off-peak  workload_3
+12:      Meal-time: 11:00-14:00, 17:00-20:00            Off-peak workload_4+
+13:      Meal-time: 11:00-14:00, 17:00-20:00                Peak  workload_2
+14:      Meal-time: 11:00-14:00, 17:00-20:00                Peak  workload_3
+15:      Meal-time: 11:00-14:00, 17:00-20:00                Peak workload_4+
+16:      Meal-time: 11:00-14:00, 17:00-20:00 Peak minus off-peak  workload_2
+17:      Meal-time: 11:00-14:00, 17:00-20:00 Peak minus off-peak  workload_3
+18:      Meal-time: 11:00-14:00, 17:00-20:00 Peak minus off-peak workload_4+
+    estimate    se n_orders
+       <num> <num>    <int>
+ 1:     2.94  0.15   269367
+ 2:     7.38  0.24   269367
+ 3:    12.41  0.41   269367
+ 4:     0.58  0.19   276833
+ 5:     2.96  0.23   276833
+ 6:     5.64  0.29   276833
+ 7:    -2.36  0.23   546200
+ 8:    -4.42  0.31   546200
+ 9:    -6.77  0.46   546200
+10:     3.11  0.16   203659
+11:     7.60  0.27   203659
+12:    12.21  0.51   203659
+13:     0.97  0.17   342519
+14:     3.60  0.21   342519
+15:     6.58  0.27   342519
+16:    -2.14  0.22   546178
+17:    -4.00  0.32   546178
+18:    -5.63  0.54   546178
+
+==== Check 2: orders per delivery wave ====
+Share of orders by wave size group (%):
+
+   1    2    3  4-6   7+ 
+14.5 17.7 14.9 26.0 26.9 
+Share of single orders at acceptance that end up in a multi-order wave: 55.7 %
+                     check   sample        term estimate    se n_orders
+                    <char>   <char>      <char>    <num> <num>    <int>
+ 1:        Orders per wave      All      wave_2     5.19  0.16   546319
+ 2:        Orders per wave      All      wave_3    10.00  0.22   546319
+ 3:        Orders per wave      All    wave_4-6    13.24  0.23   546319
+ 4:        Orders per wave      All     wave_7+    14.76  0.26   546319
+ 5:        Orders per wave Off-peak      wave_2     5.46  0.19   269367
+ 6:        Orders per wave Off-peak      wave_3    10.52  0.26   269367
+ 7:        Orders per wave Off-peak    wave_4-6    13.25  0.27   269367
+ 8:        Orders per wave Off-peak     wave_7+    14.09  0.32   269367
+ 9:        Orders per wave     Peak      wave_2     4.77  0.28   276833
+10:        Orders per wave     Peak      wave_3     9.61  0.32   276833
+11:        Orders per wave     Peak    wave_4-6    13.43  0.32   276833
+12:        Orders per wave     Peak     wave_7+    15.12  0.33   276833
+13: Both measures together      All  workload_2    -3.05  0.15   546319
+14: Both measures together      All  workload_3    -1.42  0.21   546319
+15: Both measures together      All workload_4+     1.66  0.27   546319
+16: Both measures together      All      wave_2     6.98  0.19   546319
+17: Both measures together      All      wave_3    11.88  0.26   546319
+18: Both measures together      All    wave_4-6    14.67  0.28   546319
+19: Both measures together      All     wave_7+    15.85  0.31   546319
+
+==== Check 3: restaurant fixed effects ====
+                         check   sample        term estimate    se n_orders
+                        <char>   <char>      <char>    <num> <num>    <int>
+ 1:                   Headline      All  workload_2     2.08  0.12   546319
+ 2:                   Headline      All  workload_3     5.34  0.18   546319
+ 3:                   Headline      All workload_4+     8.54  0.25   546319
+ 4: + Restaurant fixed effects      All  workload_2     2.48  0.12   546061
+ 5: + Restaurant fixed effects      All  workload_3     5.78  0.17   546061
+ 6: + Restaurant fixed effects      All workload_4+     9.11  0.23   546061
+ 7:                   Headline Off-peak  workload_2     2.94  0.15   269367
+ 8:                   Headline Off-peak  workload_3     7.38  0.24   269367
+ 9:                   Headline Off-peak workload_4+    12.41  0.41   269367
+10: + Restaurant fixed effects Off-peak  workload_2     3.11  0.15   268970
+11: + Restaurant fixed effects Off-peak  workload_3     7.51  0.23   268970
+12: + Restaurant fixed effects Off-peak workload_4+    12.55  0.40   268970
+13:                   Headline     Peak  workload_2     0.58  0.19   276833
+14:                   Headline     Peak  workload_3     2.96  0.23   276833
+15:                   Headline     Peak workload_4+     5.64  0.29   276833
+16: + Restaurant fixed effects     Peak  workload_2     1.31  0.19   276476
+17: + Restaurant fixed effects     Peak  workload_3     3.75  0.23   276476
+18: + Restaurant fixed effects     Peak workload_4+     6.57  0.27   276476

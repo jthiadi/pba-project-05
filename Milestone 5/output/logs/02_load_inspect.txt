@@ -1,0 +1,163 @@
+
+==== Waybill file: size ====
+  waybill_rows                                  654,343
+  waybill_columns                               23
+  unique_order_id                               568,546
+  unique_waybill_id                             654,343
+  unique_courier_id                             4,901
+  unique_da_id (delivery areas)                 23
+  unique_poi_id (restaurants)                   4,962
+
+==== Waybill file: column summary (zeros = missing for times/coords) ====
+                        column    type  n_na n_zero n_unique        min
+                        <char>  <char> <int>  <int>    <int>      <int>
+ 1:                         dt integer     0      0        8   20221017
+ 2:                   order_id integer     0      2   568546          0
+ 3:                 waybill_id integer     0      1   654343          0
+ 4:                 courier_id integer     0     33     4955          0
+ 5:                      da_id integer     0 148903       23          0
+ 6:         is_courier_grabbed integer     0  85797        2          0
+ 7:                 is_weekend integer     0 476184        2          0
+ 8:      estimate_arrived_time integer     0      0   291719 1665937540
+ 9:                 is_prebook integer     0 630234        2          0
+10:                     poi_id integer     0    757     4962          0
+11:                 sender_lng integer     0      0     4743  174481806
+12:                 sender_lat integer     0      0     4747   45755268
+13:              recipient_lng integer     0      0   119002  174387310
+14:              recipient_lat integer     0      0   112059   45729124
+15:                   grab_lng integer     0  85797   117904          0
+16:                   grab_lat integer     0  85797   111129          0
+17:              dispatch_time integer     0      1    67495          0
+18:                  grab_time integer     0  85797   273045          0
+19:                 fetch_time integer     0  85797   298618          0
+20:                arrive_time integer     0  85798   297548          0
+21: estimate_meal_prepare_time integer     0   9907   298099          0
+22:            order_push_time integer     0      0   298448 1665544699
+23:        platform_order_time integer     0      0   300674 1665494980
+                        column    type  n_na n_zero n_unique        min
+                        <char>  <char> <int>  <int>    <int>      <int>
+           max
+         <int>
+ 1:   20221024
+ 2:     568545
+ 3:     654342
+ 4:       4954
+ 5:         22
+ 6:          1
+ 7:          1
+ 8: 1666641420
+ 9:          1
+10:       4961
+11:  174988918
+12:   46067416
+13:  174994756
+14:   46072996
+15:  174999535
+16:   46079853
+17: 1666627966
+18: 1666628609
+19: 1666629477
+20: 1666629978
+21: 1666628312
+22: 1666627199
+23: 1666627188
+           max
+         <int>
+
+==== Dispatch records and acceptance ====
+  rows_accepted (is_courier_grabbed==1)         568,546
+  rows_not_accepted                             85,797
+  Rows per order:
+    n_rows      N
+     <int>  <int>
+ 1:      1 510776
+ 2:      2  41233
+ 3:      3  10470
+ 4:      4   3444
+ 5:      5   1356
+ 6:      6    586
+ 7:      7    330
+ 8:      8    157
+ 9:      9     71
+10:     10     48
+11:     11     27
+12:     12     21
+13:     13      9
+14:     14     10
+15:     15      3
+16:     16      2
+17:     17      3
+  Accepted rows per order:
+   n_grabbed      N
+       <int>  <int>
+1:         1 568546
+  orders_with_no_accepted_row                   0
+  orders_with_2plus_accepted_rows               0
+
+==== Accepted rows: zero (missing) timestamps ====
+  zero_platform_order_time                      0
+  zero_order_push_time                          0
+  zero_dispatch_time                            1
+  zero_grab_time                                0
+  zero_fetch_time                               0
+  zero_arrive_time                              1
+  zero_estimate_arrived_time                    0
+  zero_estimate_meal_prepare_time               9,874
+  zero_grab_lat_or_lng                          0
+
+==== Date range ====
+  platform_order_time: 2022-10-11 21:29:40 to 2022-10-24 23:59:48 
+  Rows per dt (raw date column):
+         dt     N
+      <int> <int>
+1: 20221017 77027
+2: 20221018 79932
+3: 20221019 78871
+4: 20221020 79179
+5: 20221021 83295
+6: 20221022 88813
+7: 20221023 89205
+8: 20221024 78021
+  is_weekend by dt:
+         dt share_weekend
+      <int>         <num>
+1: 20221017  2.674387e-03
+2: 20221018  5.004254e-05
+3: 20221019  3.803679e-05
+4: 20221020  0.000000e+00
+5: 20221021  1.200552e-05
+6: 20221022  9.972301e-01
+7: 20221023  9.998991e-01
+8: 20221024  2.332705e-03
+
+==== Timestamp order: number of accepted rows violating each step ====
+  order placed > accepted                       0
+  dispatched > accepted                         0
+  accepted > picked up                          0
+  picked up > delivered                         0
+  promised < order placed                       0
+
+==== Pre-booked orders and raw outcomes ====
+  accepted_prebook_rows                         22,181
+  Raw late rate (on-demand, accepted): 14.8 %
+  Delivery duration, minutes (on-demand):
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+  1.967  20.950  27.900  29.647  36.650 645.417 
+
+==== Courier wave file ====
+  wave_rows                                     206,748
+  wave_unique_couriers                          4,901
+  Orders per wave:
+   n_orders     N
+      <num> <int>
+1:        1 81459
+2:        2 49918
+3:        3 28146
+4:        4 16110
+5:        5  9511
+6:        6 21604
+  orders_listed_in_waves                        568,545
+  accepted_orders_found_in_waves                568,545
+  accepted_orders_not_in_any_wave               1
+  zero_wave_start_time                          0
+  wave_end_before_start                         0

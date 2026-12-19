@@ -1,0 +1,528 @@
+---
+title: "One More Order"
+subtitle: "What order bundling saves couriers and costs customers: causal evidence from Meituan"
+author:
+  - Grace Angeline Sun
+  - Jennifer Nathania
+  - Justin Thiadi
+  - Mario Ananda Salim
+  - Steven Indrawan
+date: last-modified
+format:
+  html:
+    toc: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+---
+
+```{r}
+#| include: false
+library(data.table)
+tbl <- function(f) fread(file.path("../output/tables", f))
+fmtn <- function(n) format(n, big.mark = ",", trim = TRUE)
+
+# Main causal estimates (R/09_bundling.R); falls back to the quick test run if the
+# full 1,000-draw bootstrap has not been run.
+ex_file <- if (file.exists("../output/tables/exchange_rate.csv")) "exchange_rate.csv" else "exchange_rate_test.csv"
+ex <- tbl(ex_file)
+x   <- function(g, m, what = "estimate") ex[group == g & measure == m][[what]]
+f1  <- function(g, m) sprintf("%.1f", x(g, m))
+f2  <- function(g, m) sprintf("%.2f", x(g, m))
+ci1 <- function(g, m) sprintf("95%% CI %.1f to %.1f", x(g, m, "ci_low"), x(g, m, "ci_high"))
+ci2 <- function(g, m) sprintf("95%% CI %.2f to %.2f", x(g, m, "ci_low"), x(g, m, "ci_high"))
+n_boot <- format(ex$B[1], big.mark = ",")
+
+ov    <- tbl("bundle_overview.csv")
+sz    <- tbl("exchange_by_size.csv")
+reg   <- tbl("bundle_regression.csv")
+sens  <- tbl("bundle_sensitivity.csv")
+hd    <- tbl("bundle_headline.csv")
+hds   <- tbl("bundle_headline_stats.csv")
+tests <- tbl("bundle_tests.csv")
+rob   <- tbl("robust_exchange.csv")
+raw   <- tbl("bundle_raw.csv")
+
+n_solo    <- ov[bundled == 0, sum(orders)]
+n_bundled <- ov[bundled == 1, sum(orders)]
+n_used    <- x("All", "saved_min", "orders")
+share_solo <- function(p) 100 * ov[period == p & bundled == 0, share_of_period]
+szr <- function(p, s, m) sz[period == p & size_grp == s][[m]]
+rg  <- function(y, s, what = "estimate") reg[outcome == y & sample == s][[what]]
+hA  <-function(what = "estimate") hd[panel == "A. Customer wait (min)" & model == "(4) Area x hour, courier"][[what]]
+hB  <- function(what = "estimate") hd[panel == "B. Courier minutes per order" & model == "(4) Area x hour, courier"][[what]]
+hA1 <- hd[panel == "A. Customer wait (min)" & model == "(1) No controls", estimate]
+hB1 <- hd[panel == "B. Courier minutes per order" & model == "(1) No controls", estimate]
+reg_rate <- hA() / -hB()
+tt  <- function(hyp, what) tests[hypothesis == hyp][[what]]
+p_txt <- function(p) if (p < 0.001) "p < 0.001" else sprintf("p = %.3f", p)
+rb  <-function(prefix, g, m) rob[startsWith(check, prefix) & group == g][[m]]
+rw  <- function(p, s, m) raw[period == p & size_grp == s & measure == m, mean]
+```
+
+::: {.callout-note title="Key findings"}
+- **Bundling saves courier time, and customers pay for it in waiting.** Compared with the same order delivered alone, a bundled order saves the courier about **`r sprintf("%.1f", -hB())`–`r f1("All", "saved_min")` minutes** and adds about **`r sprintf("%.1f", hA())`–`r f1("All", "extra_wait_min")` minutes** to the customer's wait.
+- **The exchange rate is close to one-for-one:** between `r sprintf("%.2f", reg_rate)` and `r f2("All", "rate")` customer minutes per courier minute saved, depending on the method.
+- **Peak raises both sides.** At peak, bundling saves about `r sprintf("%.1f", -tt("H2", "estimate"))` more courier minutes *and* costs about `r sprintf("%.1f", tt("H1", "estimate"))` more customer minutes than off-peak (both p < 0.001). The exchange rate itself is about the same at peak and off-peak.
+- **Bundle size matters most.** Bundles of two cost customers *less* time than they save couriers (rate `r sprintf("%.2f", szr("All", "2", "rate"))`). From four orders on, the rate rises to `r sprintf("%.1f", szr("All", "4-6", "rate"))`–`r sprintf("%.1f", szr("All", "7+", "rate"))`.
+:::
+
+## 1. Overview
+
+### 1.1 Why this matters
+
+**Meituan** (美團) is one of China's leading online service platforms. Its food delivery service, Meituan Waimai (美團外賣), connects customers, restaurants and couriers across mainland China, and uses data-driven dispatching to assign orders to couriers.
+
+Late deliveries are a major problem in this industry: on large platforms, more than a third of orders arrive late (Lu et al., 2026). One of the platform's main tools is **order bundling**: a courier carries several orders at once. Bundling saves courier time, because one trip to a restaurant area or one route serves several customers. But each extra pickup and drop-off can make the other customers in the bundle wait longer. The platform is therefore trading **courier time** against **customer time**. This matters to all three sides: platforms pay for courier time, couriers are paid per order, and customers who wait longer order less often.
+
+### 1.2 Research question and hypothesis
+
+::: {.callout-tip title="Research question"}
+When a Meituan courier carries several orders at once, how many courier minutes does bundling save per order, how many extra minutes of waiting does it add for each customer, and how does this exchange rate differ between peak and off-peak hours?
+:::
+
+This is a **causal** question. It compares what happened to a bundled order with what *would have happened* to the same order delivered on its own. We never observe that second outcome, so we estimate it from similar solo orders (section 4.1).
+
+**Hypothesis.** Bundling should **save courier time**, since shared trips avoid repeated travel, and **add customer waiting**, since each customer shares the courier with others. At peak, there are more orders nearby, so bundles may fit together better and save more courier time; but roads and restaurants are more congested, so extra stops may also cost customers more.
+
+- *Supporting evidence:* fewer courier minutes per order and longer customer waits for bundled orders than for comparable solo orders, with both effects larger at peak.
+- *Contradicting evidence:* no courier time saved, or no extra waiting; or no difference between peak and off-peak.
+
+### 1.3 What earlier studies found, and what we add
+
+Lu et al. (2026) study the causes of food delivery delays using Meituan data. They combine causal discovery (learning which variables cause which) with double machine learning (estimating each cause's effect). They find that pickup and transport times are the strongest causes of delay, that delays spread from one order to the courier's next, and that delivery load (orders in a courier's delivery wave) causes delays, peaking at three orders.
+
+Other work on the same Meituan challenge data is predictive rather than causal: Cheng (2025) predicts which orders couriers will reject and ranks the factors linked to rejection, finding that time pressure matters more than distance. Such rankings show which factors move *together* with an outcome, not what would change if the platform intervened; Lu et al. (2026) show that they can even get the direction of an effect wrong.
+
+Lu et al.'s study looks at only one side of bundling: lateness. Delivery load is one of fifteen variables, and what bundling *gains* is not measured. We build on their work:
+
+| | Lu et al. (2026) | This study |
+|---|---|---|
+| Focus | All causes of delivery delay | **Bundling** as the treatment |
+| Outcomes | Delay only | **Both sides**: courier minutes saved and extra customer minutes |
+| Main result | Effect of each cause on delay | An **exchange rate**: customer minutes per courier minute saved |
+| Peak vs off-peak | Rush hours as separate variables | **Central comparison**, with formal tests |
+| Data and code | Not public (available on request) | Public Meituan challenge data; all code on GitHub |
+
+We also keep a second lens from our earlier milestones: the courier's workload **at the moment of accepting** an order (section 4.7).
+
+### 1.4 Preview of findings
+
+Using 546,364 orders from eight days of Meituan operations, we compare bundled orders with solo orders of the same courier, in the same area and hour, over similar distances. Bundling saves couriers about as many minutes as it costs customers. Both sides are larger at peak, and the size of the bundle matters more than the time of day: pairs are a good deal, while large bundles cost customers much more than they save.
+
+## 2. Data
+
+### 2.1 Source and how we obtained it
+
+We use the operational dataset Meituan released for the 2025 INFORMS Transportation Science and Logistics (TSL) Data-Driven Research Challenge (Wang et al., 2025), downloaded from Meituan's GitHub repository. Our script `R/01_download.R` downloads the files from a fixed version (commit) of the repository and checks each file's checksum, so the data cannot change under us. The data terms (CC BY-NC 4.0) restrict redistribution, so the repository downloads the raw data rather than storing it.
+
+The data cover **eight days, October 17–24, 2022, in an anonymized midsize city in China**: 568,546 orders, 4,955 couriers and 4,962 restaurants across 23 delivery areas. For every order, the data record the full delivery timeline (order placed, dispatched, accepted by a courier, food picked up, delivered) and the delivery time promised to the customer, plus restaurant and customer locations, the courier's location at acceptance and the platform's estimated meal-ready time.
+
+| File | Contents | Use in this study |
+|---|---|---|
+| Waybills | One record per dispatch of an order to a courier (654,343 records); an order declined by one courier is dispatched again | Main analysis file: timestamps, promised time, locations |
+| Courier waves | 206,748 delivery "waves": groups of orders a courier delivers in one trip | Check of our bundle definition (section 2.4) |
+| Dispatch couriers | The orders each courier was carrying at 24 dispatch moments (all around 11:00) | Check of our workload measure (section 2.4) |
+
+### 2.2 Sample and preparation
+
+**One row = one completed on-demand order.** Courier time is measured per bundle and divided among its orders.
+
+| Step | Rule | Orders left |
+|---|---|---|
+| Raw data | Dispatch records; an order offered to couriers who declined appears more than once | 654,343 records (568,546 orders) |
+| Keep the accepted record | `is_courier_grabbed == 1`; every order has exactly one | 568,546 |
+| Drop missing delivery time | `arrive_time` recorded as 0 (missing) | 568,545 |
+| Drop pre-booked orders | `is_prebook == 1` (22,181 scheduled orders); dropped *after* building bundles and workload, since a pre-booked order still occupies the courier | **546,364 orders from 4,890 couriers** |
+| Bundled / solo | Bundled = shared the courier with another order at some point | `r fmtn(n_bundled)` bundled, `r fmtn(n_solo)` solo |
+
+**Cleaning and recoding**
+
+- **Missing values:** the raw data codes missing values as 0. Expected prep time is missing for 7,444 sample orders; these are set to missing and flagged with an indicator rather than dropped.
+- **Time zone:** Unix timestamps are converted to China Standard Time (UTC+8) to obtain the day and hour of acceptance.
+- **Coordinates:** raw coordinates (degrees × 10⁶) are rescaled to degrees to compute straight-line distances.
+- **Delivery waves:** wave start times are rebuilt as the earliest acceptance among each wave's orders, because Meituan's data clarification (Oct 2024, sec. 2.2) reports errors in the recorded start time.
+- **Extreme orders:** 30 orders with a delivery time over 180 minutes or a distance over 15 km are kept in the main analysis and dropped in a robustness check (section 4.6).
+
+**Quality checks (no corrections needed):** no duplicate orders and no order accepted more than once; no order accepted before it was placed, picked up before it was accepted, or delivered before it was picked up; every order belongs to exactly one delivery wave.
+
+### 2.3 Key variables
+
+| Role | Variable | Definition |
+|---|---|---|
+| **Treatment** | Bundled (0/1) | 1 if, at any moment between its acceptance and its delivery, the courier also held another order. A **bundle** is a run of a courier's orders whose acceptance-to-delivery periods overlap, directly or through a chain; between bundles the courier holds no order. 0 = **solo** order, the comparison group |
+| **Outcome: courier side** | Courier minutes per order | For a bundle: minutes from its first acceptance to its last delivery, divided by its orders. For a solo order: acceptance to delivery |
+| **Outcome: customer side** | Customer wait (minutes) | Order placed → delivered |
+| Outcome | Late delivery (0/1) | 1 if delivered after the time promised to the customer |
+| **Subgroup** | Peak period (0/1) | 1 if accepted 10:45–13:00 or 17:00–19:00 China time, the on-demand order peaks in Meituan's data paper (Wang et al., 2025). Section 4.6 also uses the meal-time windows of our earlier milestones (11:00–14:00, 17:00–20:00) |
+| Control | Delivery distance (km) | Straight-line distance, restaurant → customer (and its square) |
+| Control | Expected prep time (min) | Minutes from order placement to the platform's estimated meal-ready time |
+| Fixed effects | Area, time, courier | Delivery area (23), day × hour of acceptance, and courier |
+| Second lens | Workload at acceptance | Orders the courier holds when accepting this one, including it (section 4.7) |
+| *Not controlled* | Pickup distance, promised time, wave size | Affected by bundling itself (section 4.1) |
+
+**Example.** A courier accepts orders A, B and C, one after another, before delivering any of them. All three are in one bundle of size 3, so all three count as bundled, even A, which was accepted with empty hands. Their workload at acceptance is 1, 2 and 3.
+
+### 2.4 Checking our measures
+
+- **Bundles:** our bundles are rebuilt from timestamps. For 99.7% of orders, the bundle size equals the size of the delivery wave Meituan records for that order (correlation 0.999). Our "bundle" is the same unit Meituan calls a wave.
+- **Workload:** Meituan's dispatch snapshots record the orders each courier was carrying at 24 moments (62,044 courier snapshots). Our workload count matches Meituan's exactly 96.7% of the time and is within one order 99.6% of the time (correlation 0.993).
+
+## 3. Visualization: model-free evidence
+
+This section shows the raw patterns, before any model or control.
+
+### 3.1 How common is bundling, and when?
+
+```{r}
+#| label: tbl-overview
+#| tbl-cap: "Bundled and solo orders by period (raw means, completed on-demand orders)"
+o <- copy(ov)
+o[, Treatment := fifelse(bundled == 1, "Bundled", "Solo")]
+tab <- o[, .(Period = period, Treatment, Orders = fmtn(orders), `Share of period (%)` = sprintf("%.1f", 100 * share_of_period),
+             `Late (%)` = sprintf("%.1f", 100 * late_rate), `Customer wait (min)` = sprintf("%.1f", wait_min),
+             `Promised (min)` = sprintf("%.1f", promised_min), `Distance (km)` = sprintf("%.2f", distance_km),
+             `Prep time (min)` = sprintf("%.1f", prep_min))]
+knitr::kable(tab, align = c("l", "l", rep("r", 7)))
+```
+
+Bundling is the norm: `r sprintf("%.0f", 100 * n_bundled / (n_bundled + n_solo))`% of orders share the courier with at least one other order (@tbl-overview). Solo orders are `r sprintf("%.1f", share_solo("Off-peak"))`% of off-peak orders but only `r sprintf("%.1f", share_solo("Peak"))`% at peak. Even so, there are `r fmtn(ov[period == "Peak" & bundled == 0, orders])` solo peak orders, enough to estimate what a peak order would look like without bundling.
+
+![Average orders accepted per day by hour, split by the courier's workload at acceptance.](../output/figures/fig_workload_by_hour.png){#fig-hour}
+
+**What @fig-hour shows.** Couriers carry the most orders during the meal peaks: 23.3% of peak orders are accepted while the courier already holds three or more others, against 5.8% off-peak. At 11:00, the busiest hour, more than a third of orders are. **As expected**, the platform leans on bundling most when demand is highest.
+
+### 3.2 The raw trade-off
+
+![Raw courier minutes per order and customer wait, by bundle size and period.](../output/figures/fig_bundle_raw.png){#fig-raw}
+
+**What @fig-raw shows.** This is the pattern behind our question, before any controls.
+
+- **Left: courier time.** The more orders in a bundle, the fewer courier minutes each order takes: from `r sprintf("%.1f", rw("Off-peak", "Solo", "Courier minutes per order"))` minutes for a solo order to `r sprintf("%.1f", rw("Off-peak", "7+", "Courier minutes per order"))` in bundles of seven or more off-peak (`r sprintf("%.1f", rw("Peak", "Solo", "Courier minutes per order"))` to `r sprintf("%.1f", rw("Peak", "7+", "Courier minutes per order"))` at peak). The biggest drop comes from the first extra order.
+- **Right: customer wait.** Customers in bundles wait longer: off-peak from `r sprintf("%.1f", rw("Off-peak", "Solo", "Customer wait (minutes)"))` minutes solo to about `r sprintf("%.1f", rw("Off-peak", "3", "Customer wait (minutes)"))` at three orders, at peak from `r sprintf("%.1f", rw("Peak", "Solo", "Customer wait (minutes)"))` to `r sprintf("%.1f", rw("Peak", "4-6", "Customer wait (minutes)"))` at four to six. Beyond that, waits level off.
+- **Peak vs off-peak.** At peak, bundling cuts courier time more steeply, and customers wait longer at every bundle size.
+
+**Does it match expectations?** Yes on both sides: bundling saves courier time and costs customer time, and both are stronger at peak. The levelling-off of waits in large bundles is a surprise; section 3.4 explains why raw comparisons like this one can mislead.
+
+### 3.3 How late are deliveries?
+
+![Distribution of actual minus promised arrival time.](../output/figures/fig_delay_distribution.png){#fig-delay}
+
+**What @fig-delay shows.** Most orders arrive *before* the promised time: the median order arrives 8.3 minutes early, and the middle half arrive between 13.5 and 3.0 minutes early. Still, 14.8% of orders (80,742) arrive late, mostly by a few minutes: at the 95th percentile an order is 4.9 minutes late. Because lateness depends on the promise the platform sets, we measure the customer cost mainly in **minutes of waiting**, which is what the customer experiences, and report lateness as a second outcome.
+
+### 3.4 Why raw comparisons are not enough
+
+@tbl-overview shows that bundled and solo orders differ in more than bundling:
+
+- **Timing:** most bundled orders are at peak, when traffic and restaurant congestion are heavier.
+- **Distance:** bundled orders are *shorter* trips (1.55 km vs 1.81–1.92 km for solo orders), which on its own should make them faster. Large bundles have even shorter trips, which is part of why waits level off in @fig-raw.
+- **Promised window:** the platform already adjusts its promises, so lateness mixes the real delay with the platform's adjustment.
+- **Couriers:** some couriers bundle much more than others.
+
+So the raw gaps in @fig-raw are not the effect of bundling. Section 4 builds a like-for-like comparison.
+
+## 4. Analysis: method and results
+
+### 4.1 Method
+
+**What we estimate.** For each bundled order $i$, let $Y_i(1)$ be its outcome as bundled and $Y_i(0)$ the outcome it *would have had* if delivered solo. Our main estimate is the **average effect of bundling on the orders that were bundled** (average treatment effect on the treated, ATT):
+
+$$
+\text{ATT} = E\big[\,Y_i(1) - Y_i(0) \mid \text{bundled}_i = 1\,\big]
+$$
+
+This is the effect of the bundles Meituan *actually made*. Meituan bundles orders that fit together, so it is not what would happen if any two orders were bundled at random. It is the right quantity for judging current dispatching.
+
+**What causes what.**
+
+```{mermaid}
+flowchart LR
+  T[Hour and day<br/>peak demand] --> B[Bundled]
+  A[Delivery area] --> B
+  C[Courier] --> B
+  D[Distance,<br/>prep time] --> B
+  T --> Y[Courier minutes<br/>Customer wait<br/>Late]
+  A --> Y
+  C --> Y
+  D --> Y
+  B --> P[Pickup distance<br/>Promised time<br/>Wave size]
+  P --> Y
+  B --> Y
+```
+
+- **Confounders (controlled):** hour and day, delivery area, the courier, delivery distance and expected preparation time affect both whether an order is bundled and how long it takes. They are fixed before the dispatch decision.
+- **Mediators (not controlled):** pickup distance, the promised delivery time and the final wave size are partly *caused by* bundling. A bundled courier is often already near the restaurant, which is exactly how bundling saves time. Controlling for these would remove part of the effect we want to measure (a "bad control", Week 8).
+
+**Two estimators.**
+
+1. **Regression (headline table, section 4.2).** We regress each outcome on the bundled indicator, adding controls in stages, as in our Milestone 4 table. The final column compares orders of the same courier, in the same delivery area and the same hour of the same day:
+$$
+Y_i = \beta\,\text{Bundled}_i + \gamma_1\,\text{Distance}_i + \gamma_2\,\text{Distance}^2_i + \gamma_3\,\text{Prep}_i + \alpha_{a \times t} + \mu_c + \varepsilon_i
+$$
+$\beta$ is the difference in minutes between bundled and solo orders, averaged over all orders.
+2. **Solo counterfactual (exchange rate, section 4.3).** Separately for off-peak and peak: (i) fit the same kind of model on **solo orders only**, with area, day × hour and courier fixed effects; (ii) predict each bundled order's solo courier time, wait and lateness; (iii) customer cost = actual wait − predicted solo wait; courier saving per bundle = (sum of the predicted solo times of its orders − the bundle's actual time) ÷ its orders; (iv) exchange rate = average customer cost ÷ average courier saving. This gives the ATT directly. The solo models explain 55–68% of the variation in solo courier time and wait.
+
+Two groups of bundled orders cannot be used in the second estimator: bundles that include a pre-booked order (outside our sample), and orders of couriers who never had a solo order in that period (their courier effect is unknown). It uses `r fmtn(n_used)` of `r fmtn(n_bundled)` bundled orders (`r sprintf("%.0f", 100 * n_used / n_bundled)`%).
+
+**Identifying assumptions.** The estimates are causal effects if:
+
+1. **No unmeasured confounding:** within the same courier, area and hour, and at the same distance and prep time, whether an order is bundled is unrelated to how long it would have taken solo. The likeliest violation is real-time information the dispatcher sees and we do not (section 5).
+2. **Overlap:** in each period there are both solo and bundled orders to compare (@tbl-overview).
+3. **Orders affect each other:** orders in a bundle share a courier, so they are not independent. All uncertainty estimates keep each courier's orders together.
+
+**Uncertainty.** Regression confidence intervals use standard errors clustered by courier. For the exchange rate, we use a **courier-cluster bootstrap** (Week 13): we draw `r n_boot` new samples of couriers with replacement, each courier bringing all of their orders, re-run the whole analysis on each, and take the middle 95% of the results. Peak vs off-peak differences are tested formally (Week 14/15, section 4.4).
+
+### 4.2 Headline result
+
+```{r}
+#| label: tbl-headline
+#| tbl-cap: "Effect of bundling on customer wait and courier minutes per order (minutes; regression, controls added in stages)"
+mods <- unique(hd$model)
+cell <- function(pn, m) {
+  r <- hd[panel == pn & model == m]
+  sprintf("%.2f***<br>(%.2f to %.2f)", r$estimate, r$ci_low, r$ci_high)
+}
+rows <- rbindlist(lapply(unique(hd$panel), function(pn) rbind(
+  as.data.table(c(list(` ` = paste0("**", pn, "**")), setNames(as.list(rep("", length(mods))), mods))),
+  as.data.table(c(list(` ` = "Bundled (vs solo)"), setNames(lapply(mods, cell, pn = pn), mods))),
+  as.data.table(c(list(` ` = "Solo orders, mean (min)"), setNames(as.list(sprintf("%.1f", hds[panel == pn, solo_mean])), mods))),
+  as.data.table(c(list(` ` = "Orders"), setNames(as.list(fmtn(hds[panel == pn, n_orders])), mods))),
+  as.data.table(c(list(` ` = "R²"), setNames(as.list(sprintf("%.3f", hds[panel == pn, r2])), mods))))))
+ctrl_rows <- data.table(` ` = c("Distance, distance², prep time", "Area and day × hour fixed effects",
+                                "Courier fixed effects", "Area × day × hour fixed effects"),
+                        `(1) No controls` = c("", "", "", ""),
+                        `(2) + Trip, area, hour` = c("Yes", "Yes", "", ""),
+                        `(3) + Courier` = c("Yes", "Yes", "Yes", ""),
+                        `(4) Area x hour, courier` = c("Yes", "", "Yes", "Yes"))
+knitr::kable(rbind(rows, ctrl_rows, use.names = FALSE), align = c("l", rep("r", 4)), escape = FALSE)
+```
+
+*Coefficient on the bundled indicator, in minutes, with 95% confidence intervals from standard errors clustered by courier. \*\*\* p < 0.001. Panel B leaves out bundles containing a pre-booked order. A few orders drop out of columns 3–4 because their courier or area-hour cell has only one order.*
+
+**What the table says.** Column 4 is our headline: it compares orders handled by the same courier, in the same delivery area and the same hour of the same day, over the same distance and with the same expected preparation time.
+
+- **Customer side (panel A):** a bundled order reaches the customer **`r sprintf("%.1f", hA())` minutes later** than a comparable solo order (95% CI `r sprintf("%.1f to %.1f", hA("ci_low"), hA("ci_high"))`). Solo orders take `r sprintf("%.1f", hds[panel == "A. Customer wait (min)", solo_mean][1])` minutes on average, so that is about `r sprintf("%.0f", 100 * hA() / hds[panel == "A. Customer wait (min)", solo_mean][1])`% longer.
+- **Courier side (panel B):** a bundled order takes the courier **`r sprintf("%.1f", -hB())` fewer minutes** (95% CI `r sprintf("%.1f to %.1f", -hB("ci_high"), -hB("ci_low"))`), about `r sprintf("%.0f", 100 * -hB() / hds[panel == "B. Courier minutes per order", solo_mean][1])`% of a solo order's `r sprintf("%.1f", hds[panel == "B. Courier minutes per order", solo_mean][1])` minutes.
+- **The trade:** `r sprintf("%.1f", hA())` customer minutes for `r sprintf("%.1f", -hB())` courier minutes, an exchange rate of about **`r sprintf("%.2f", reg_rate)`**: close to one-for-one.
+- **Hypothesis test:** for both outcomes we reject the null hypothesis that bundling has no effect (p < 0.001). Both confidence intervals are far from zero.
+
+**Controls change little.** From column 1 to column 4, the wait effect moves only from `r sprintf("%.1f", hA1)` to `r sprintf("%.1f", hA())` minutes and the courier saving from `r sprintf("%.1f", -hB1)` to `r sprintf("%.1f", -hB())`, even though the controls explain about half the variation in both outcomes (R² rises from about 0.03 and 0.20 to 0.52 and 0.59). The raw gaps in @fig-raw were therefore mostly real, not driven by timing, distance, area or courier.
+
+### 4.3 The exchange rate for bundled orders
+
+The headline regression averages over all orders. The solo-counterfactual method answers our question directly for the orders that *were* bundled.
+
+![Courier minutes saved and extra customer minutes per bundled order, off-peak and peak. Bars show 95% courier-bootstrap confidence intervals.](../output/figures/fig_exchange_rate.png){#fig-exchange}
+
+```{r}
+#| label: tbl-exchange
+#| tbl-cap: "Effect of bundling on bundled orders, compared with the same orders delivered solo"
+lab <- c(saved_min = "Courier minutes saved per order", extra_wait_min = "Extra customer wait (minutes)",
+         extra_late_pp = "Extra late-delivery risk (percentage points)", rate = "Exchange rate (customer min per courier min)")
+e <- ex[measure %in% names(lab)]
+e[, cell := fifelse(measure == "rate",
+                    sprintf("%.2f (%.2f to %.2f)", estimate, ci_low, ci_high),
+                    sprintf("%.1f (%.1f to %.1f)", estimate, ci_low, ci_high))]
+e[, Measure := factor(lab[measure], levels = lab)]
+e[, group := factor(fifelse(group == "Gap", "Peak minus off-peak", group),
+                    levels = c("All", "Off-peak", "Peak", "Peak minus off-peak"))]
+knitr::kable(dcast(e, Measure ~ group, value.var = "cell"), align = c("l", rep("r", 4)))
+```
+
+*Point estimate (95% confidence interval from `r n_boot` bootstrap resamples of couriers). `r fmtn(n_used)` bundled orders.*
+
+**In plain words.**
+
+- **Courier side:** a bundled order takes the courier **`r f1("All", "saved_min")` fewer minutes** than delivering it alone (`r ci1("All", "saved_min")`).
+- **Customer side:** the same orders reach the customer **`r f1("All", "extra_wait_min")` minutes later** (`r ci1("All", "extra_wait_min")`), and are **`r f1("All", "extra_late_pp")` percentage points** more likely to miss the promised time.
+- **Exchange rate:** each courier minute saved costs customers **`r f2("All", "rate")` minutes** (`r ci2("All", "rate")`).
+
+This is a little higher than the regression's `r sprintf("%.2f", reg_rate)`, because the two average over different orders: the regression over all orders, this method over bundled orders only. Both say the same thing: **bundling trades courier minutes for customer minutes at roughly one-for-one.**
+
+**Is a rate around one a bad deal?** Not necessarily. A courier minute and a customer minute have different values. The courier minute is paid labour that can serve another order. Most of the customer's extra wait still falls within the promised window, since the median order arrives 8 minutes early (section 3.3). The rate tells the platform the *price* of courier time in customer time; whether that price is worth paying depends on how it values each.
+
+### 4.4 Subgroups: peak vs off-peak, and bundle size
+
+**Why peak might differ.** At peak, many orders are waiting near each other, so the dispatcher can build bundles that fit well (same restaurant, same direction): more courier time saved. But peak also means congested roads and busy kitchens, so each extra stop takes longer: more customer time lost.
+
+```{r}
+#| label: tbl-tests
+#| tbl-cap: "Hypothesis tests: is the effect of bundling different at peak?"
+t <- copy(tests)
+t[, Estimate := sprintf("%.2f", estimate)]
+t[, `95% CI` := sprintf("%.2f to %.2f", ci_low, ci_high)]
+t[, `p-value` := sapply(p, p_txt)]
+knitr::kable(t[, .(Test = hypothesis, `Null hypothesis` = null, `Peak minus off-peak` = measure,
+                   Estimate, `95% CI`, `p-value`, Method = method)],
+             align = c("l", "l", "l", "r", "r", "r", "l"))
+```
+
+- **H1, customer side:** at peak, bundling adds **`r sprintf("%.1f", tt("H1", "estimate"))` more minutes** of customer wait than off-peak (`r sprintf("95%% CI %.1f to %.1f", tt("H1", "ci_low"), tt("H1", "ci_high"))`, `r p_txt(tt("H1", "p"))`). We reject the null hypothesis of no difference.
+- **H2, courier side:** at peak, bundling also saves **`r sprintf("%.1f", -tt("H2", "estimate"))` more courier minutes** per order (`r sprintf("95%% CI %.1f to %.1f", -tt("H2", "ci_high"), -tt("H2", "ci_low"))`, `r p_txt(tt("H2", "p"))`). We reject this null hypothesis too.
+- **H3, exchange rate:** in the solo-counterfactual estimates, the peak rate is `r f2("Peak", "rate")` against `r f2("Off-peak", "rate")` off-peak, a difference of `r sprintf("%.2f", tt("H3", "estimate"))` (`r sprintf("95%% CI %.2f to %.2f", tt("H3", "ci_low"), tt("H3", "ci_high"))`, `r p_txt(tt("H3", "p"))`). The difference is statistically clear but small, and section 4.6 shows it is **not robust**: with restaurant fixed effects the peak and off-peak rates are almost equal.
+
+**Conclusion on peak.** Both expectations hold: peak bundles save more courier time *and* cost customers more time, by similar amounts (about 1.7 minutes each). Peak scales up both sides of the trade rather than making it clearly better or worse.
+
+**Why bundle size might differ.** The first extra order shares the most travel. Each later order adds another stop for everyone already in the bundle, while saving less extra travel.
+
+```{r}
+#| label: tbl-size
+#| tbl-cap: "Courier minutes saved, extra customer minutes and exchange rate, by bundle size (point estimates)"
+s <- copy(sz)
+s[, period := factor(period, levels = c("All", "Off-peak", "Peak"))]
+s[, size_grp := factor(size_grp, levels = c("2", "3", "4-6", "7+"), labels = c("2 orders", "3 orders", "4–6 orders", "7+ orders"))]
+setorder(s, period, size_grp)
+knitr::kable(s[, .(Period = period, `Bundle size` = size_grp, Orders = fmtn(orders),
+                   `Courier min saved` = sprintf("%.1f", saved_min),
+                   `Extra customer min` = sprintf("%.1f", extra_wait_min),
+                   `Extra late risk (pp)` = sprintf("%.1f", extra_late_pp),
+                   `Exchange rate` = sprintf("%.2f", rate))],
+             align = c("l", "l", rep("r", 5)))
+```
+
+*Solo-counterfactual estimates, same models as @tbl-exchange; point estimates without bootstrap intervals.*
+
+- **Pairs are a good deal.** A two-order bundle saves `r sprintf("%.1f", szr("All", "2", "saved_min"))` courier minutes per order and costs customers only `r sprintf("%.1f", szr("All", "2", "extra_wait_min"))` minutes, a rate *below one* (`r sprintf("%.2f", szr("All", "2", "rate"))`). At peak, pairs are the best deal of all (`r sprintf("%.2f", szr("Peak", "2", "rate"))`).
+- **Savings level off, costs keep rising.** Courier savings stop growing at about `r sprintf("%.1f", szr("All", "4-6", "saved_min"))` minutes from four orders on, while customer costs reach `r sprintf("%.1f", szr("All", "7+", "extra_wait_min"))` minutes at seven or more (rate `r sprintf("%.2f", szr("All", "7+", "rate"))`).
+- This matches Lu et al. (2026), who find delays peak around three orders, and adds the other side: beyond about three orders, each extra order buys little courier time.
+
+### 4.5 Other outcomes: lateness
+
+```{r}
+#| label: tbl-regression
+#| tbl-cap: "Effect of bundling on lateness and wait (area × day × hour and courier fixed effects)"
+r <- copy(reg)
+r[, Outcome := factor(outcome, levels = c("duration_min", "late_min", "late_pp"),
+                      labels = c("Customer wait (min)", "Minutes vs promised time", "Late (percentage points)"))]
+r[, cell := sprintf("%.2f (%.2f to %.2f)", estimate, ci_low, ci_high)]
+r[, sample := factor(sample, levels = c("All", "Off-peak", "Peak", "Peak minus off-peak"))]
+knitr::kable(dcast(r, Outcome ~ sample, value.var = "cell", fill = ""), align = c("l", rep("r", 4)))
+```
+
+*95% confidence intervals from courier-clustered standard errors. The peak minus off-peak difference (wait only) comes from one fully interacted model.*
+
+Bundled orders are **`r sprintf("%.1f", rg("late_pp", "All"))` percentage points** more likely to arrive after the promised time than comparable solo orders (95% CI `r sprintf("%.1f to %.1f", rg("late_pp", "All", "ci_low"), rg("late_pp", "All", "ci_high"))`). Solo orders are late only about 5–6% of the time, so bundling roughly triples the late rate. Measured against the promise, bundled orders arrive `r sprintf("%.1f", rg("late_min", "All"))` minutes later relative to their promised time. That is less than the `r sprintf("%.1f", rg("duration_min", "All"))` extra minutes of waiting, because the platform already promises bundled orders a little more time. The lateness penalty is larger at peak (`r sprintf("%.1f", rg("late_pp", "Peak"))` vs `r sprintf("%.1f", rg("late_pp", "Off-peak"))` points).
+
+### 4.6 Robustness
+
+We re-ran the solo-counterfactual estimate with one change at a time, changing the sample or the model:
+
+```{r}
+#| label: tbl-robust
+#| tbl-cap: "Robustness of the exchange rate (solo-counterfactual estimates)"
+rb2 <- copy(rob)
+rb2[, cell := sprintf("%.1f / %.1f / %.2f", saved_min, extra_wait_min, rate)]
+rb2[, group := factor(group, levels = c("All", "Off-peak", "Peak"))]
+w <- dcast(rb2, check ~ group, value.var = "cell")
+w[, check := factor(check, levels = unique(rob$check))]
+setorder(w, check)
+w <- merge(w, rob[group == "All", .(check, Orders = fmtn(orders))], by = "check", sort = FALSE)
+setnames(w, "check", "Check")
+knitr::kable(w, align = c("l", "r", "r", "r", "r"))
+```
+
+*Each cell: courier minutes saved / extra customer minutes / exchange rate. Orders: bundled orders with a solo prediction.*
+
+| Check | Why | Result |
+|---|---|---|
+| Meal-time peak windows | Our earlier milestones used broader windows (11:00–14:00, 17:00–20:00) | Practically unchanged |
+| Drop extreme orders | 30 orders over 180 minutes or 15 km could pull the averages | Unchanged |
+| Restaurant fixed effects | Slow kitchens might both attract bundles and cause delays | Rate falls to `r sprintf("%.2f", rb("Restaurant", "All", "rate"))`; peak and off-peak become equal |
+| Area × hour fixed effects | Local rushes in one area might drive both bundling and delay | Rate `r sprintf("%.2f", rb("Area x day", "All", "rate"))`; peak still slightly higher |
+
+**What is robust.** Across every check, bundling saves `r sprintf("%.1f", min(rob[group == "All", saved_min]))`–`r sprintf("%.1f", max(rob[group == "All", saved_min]))` courier minutes per order and costs `r sprintf("%.1f", min(rob[group == "All", extra_wait_min]))`–`r sprintf("%.1f", max(rob[group == "All", extra_wait_min]))` customer minutes, a rate of `r sprintf("%.2f", min(rob[group == "All", rate]))`–`r sprintf("%.2f", max(rob[group == "All", rate]))`. Both sides are always larger at peak. **What is not robust:** the small difference in the *rate* between peak and off-peak.
+
+**How strong would a hidden confounder need to be?** Adding controls barely moves the wait effect while explaining about half of the variation (section 4.2). Oster's (2019) δ measures how strong unobserved confounders would need to be, relative to all our controls together, to make the effect zero. It is `r sprintf("%.0f", sens[sample == "All", delta])` for all orders (`r sprintf("%.0f", sens[sample == "Off-peak", delta])` off-peak, `r sprintf("%.0f", sens[sample == "Peak", delta])` at peak). The usual benchmark for a robust result is |δ| > 1. Within each period δ is negative because the controls slightly *increase* the estimate, so a hidden confounder would have to push in the opposite direction from all the observed ones.
+
+### 4.7 A second lens: workload at the moment of acceptance
+
+Our earlier milestones asked a narrower question: when a courier *accepts* an order while already carrying others, is that order more likely to be late? This captures the dispatch decision at one moment rather than the whole bundle.
+
+```{r}
+#| label: tbl-main
+#| tbl-cap: "Late delivery and courier workload at acceptance (linear probability model, percentage points; Milestone 4)"
+cf <- tbl("main_coefs.csv")
+st <- tbl("main_stats.csv")
+mods <- st$model
+cell <- function(m, t) {
+  x <- cf[model == m & term == t]
+  if (nrow(x) == 0) return("")
+  stars <- if (x$p < .001) "***" else if (x$p < .01) "**" else if (x$p < .05) "*" else ""
+  sprintf("%.2f%s (%.2f)", x$estimate, stars, x$se)
+}
+terms <- c("workload_2" = "Workload: 2 orders", "workload_3" = "Workload: 3 orders",
+           "workload_4+" = "Workload: 4+ orders", "distance_km" = "Delivery distance (km)",
+           "pickup_km" = "Pickup distance (km)", "prep_min_f" = "Expected prep time (min)")
+tab <- rbindlist(lapply(names(terms), function(t)
+  as.data.table(c(list(Variable = terms[[t]]), setNames(lapply(mods, cell, t = t), mods)))))
+yn <- function(x) ifelse(x, "Yes", "No")
+extra <- rbindlist(list(
+  as.data.table(c(list(Variable = "Area and day × hour fixed effects"), setNames(as.list(yn(st$hour_fe)), mods))),
+  as.data.table(c(list(Variable = "Courier fixed effects"), setNames(as.list(yn(st$courier_fe)), mods))),
+  as.data.table(c(list(Variable = "Late rate, empty hands (%)"), setNames(as.list(sprintf("%.1f", st$baseline_late)), mods))),
+  as.data.table(c(list(Variable = "Orders"), setNames(as.list(format(st$n_orders, big.mark = ",")), mods)))
+))
+knitr::kable(rbind(tab, extra), align = c("l", rep("r", length(mods))))
+```
+
+*Coefficients in percentage points; standard errors clustered by courier in parentheses. \*\*\* p < 0.001. Comparison group: orders accepted with no other order in hand (workload = 1). Column 4 adds pickup distance, which is partly a result of bundling (section 4.1), so column 3 is the headline.*
+
+```{r}
+#| include: false
+ci_file <- if (file.exists("../output/tables/bootstrap_ci.csv")) "bootstrap_ci.csv" else "bootstrap_ci_test.csv"
+bci <- tbl(ci_file)
+pt  <- tbl("peak_test.csv")
+g <- function(t, what = "estimate") bci[term == t][[what]]
+ci_txt <- function(t) sprintf("95%% CI %.1f to %.1f", min(g(t, "ci_low"), g(t, "ci_high")), max(g(t, "ci_low"), g(t, "ci_high")))
+```
+
+![Extra late-delivery risk at each workload level at acceptance, off-peak and peak. Bars show 95% courier-bootstrap confidence intervals.](../output/figures/fig_main_effects.png){#fig-main}
+
+An order accepted while the courier already holds three or more others is **8.5 percentage points more likely to arrive late** than one accepted with empty hands (column 3: same courier, area, hour and distance). At the moment of acceptance, this penalty is **smaller at peak** (@fig-main): `r sprintf("%.1f", g("peak:workload_4+"))` points at peak against `r sprintf("%.1f", g("offpeak:workload_4+"))` off-peak at 4+ orders (difference `r sprintf("%.1f", g("gap:workload_4+"))`, `r ci_txt("gap:workload_4+")`; joint test F = `r sprintf("%.1f", pt$F)`, p < 0.001). The result holds with the meal-time peak windows and with restaurant fixed effects (`output/tables/robust_peak_windows.csv`, `robust_restaurant.csv`).
+
+**How this fits with the main result.** It looks like the opposite of section 4.4, where bundling costs customers *more* at peak. The two answer different questions:
+
+1. **One moment vs the whole trip.** 56% of orders accepted with empty hands later join a multi-order trip, so the comparison group here is itself mostly bundled. The main analysis compares with truly solo orders. Measured per trip, as Lu et al. (2026) do, the lateness penalty is about the same at peak and off-peak (`output/tables/robust_wave.csv`).
+2. **Lateness vs minutes.** The platform promises more time at peak, so the same extra delay is less likely to cross the promised time.
+
+The smaller peak penalty at acceptance is real, but it describes how the dispatcher adds orders at that moment, not what bundling costs overall.
+
+## 5. Limitations and discussion
+
+| Threat | Why it matters | How it could be improved |
+|---|---|---|
+| **Hidden confounding** | The dispatcher sees real-time information we do not: live traffic, free couriers nearby, the routes couriers take. If it bundles orders that would have been slow anyway, we overstate the customer cost. Oster's δ suggests such a factor would need to be very strong, but it cannot be ruled out. | Data on courier supply and traffic at each moment; or a natural experiment, such as a change in Meituan's bundling rules |
+| **Solo orders are a selected group** | Solo orders are rare at peak (`r sprintf("%.1f", share_solo("Peak"))`% of peak orders) and may differ in ways we do not control, such as quiet corners of an area. Peak estimates rely more on the model. | Restaurant-level matching of solo and bundled orders; more weeks of data |
+| **Excluded bundles** | `r sprintf("%.0f", 100 - 100 * n_used / n_bundled)`% of bundled orders could not be used in the counterfactual method, mostly bundles containing a pre-booked order. Large bundles are more often excluded. The regression in @tbl-headline keeps almost all orders and gives a similar answer. | Model pre-booked orders separately |
+| **What counts as courier time** | Courier time runs from acceptance to delivery. Riding back or waiting for the next order between bundles is not counted. If solo deliveries leave couriers farther from the next restaurant, bundling saves more than we measure. | Courier GPS traces |
+| **Current practice only** | The ATT describes the bundles Meituan actually made. It does not tell us what a new rule, such as a cap at three orders, would do, because other orders would then be dispatched differently. | Simulate dispatch rules using these estimates |
+| **One city, one week, one platform** | Eight days in October 2022, one city, no major weather events. | Other cities, seasons and platforms |
+
+**Discussion.** The main result is robust: bundling trades courier minutes for customer minutes at close to one-for-one, under every specification we tried, and peak scales both sides up. The one result that did *not* survive is that the trade is *worse* at peak; once we compare orders from the same restaurant, peak and off-peak rates are equal. We report it as a non-robust finding rather than a conclusion.
+
+## 6. Conclusion
+
+We asked what order bundling saves couriers and costs customers on Meituan, and whether the trade changes at peak. Comparing bundled orders with comparable solo orders, **bundling saves couriers about `r sprintf("%.1f", -hB())`–`r f1("All", "saved_min")` minutes per order and costs customers about `r sprintf("%.1f", hA())`–`r f1("All", "extra_wait_min")` minutes of waiting**, close to one courier minute for one customer minute. At peak, both sides are about 1.7 minutes larger, so the trade is scaled up rather than clearly better or worse. **Bundle size matters most**: pairs save more courier time than they cost customers, while bundles of four or more save little extra and cost customers much more.
+
+**Business significance.** The exchange rate is the price of courier time in customer time. Our results suggest three practical steps:
+
+1. **Favour small bundles.** Two-order bundles are the best deal at both peak and off-peak.
+2. **Limit bundle growth.** Beyond three or four orders, courier savings stop growing while customer waits keep rising. A soft cap, or a rule that a new order may not add more than a few minutes to existing customers, would protect customers at little cost in courier time.
+3. **Watch waiting time, not only on-time rates.** Because promises already stretch for bundled and peak orders, lateness understates what customers actually lose.
+
+**Future work.** Simulating dispatch rules such as bundle caps with these estimates would show their system-wide effect. More cities and seasons, with weather and traffic data, would test how general the results are.
+
+**Code and data.** All code that produces every figure and table in this report is on GitHub, in the `Milestone 5` folder of the `milestone-5` branch: <https://github.com/jthiadi/pba-project-05/tree/milestone-5/Milestone%205>. The README explains where the raw data comes from (Meituan's public repository, downloaded by `R/01_download.R`) and the order in which to run the scripts.
+
+**Data attribution.** This research was supported by data provided by Meituan. Source: [Meituan INFORMS TSL Research Challenge](https://github.com/meituan/Meituan-INFORMS-TSL-Research-Challenge).
+
+## References
+
+Cheng, J. (2025). Optimizing sampling strategies and model selection for predicting the couriers' order rejection behavior in food delivery systems. In *Proceedings of the 2025 6th International Conference on Big Data Economy and Information Management (BDEIM 2025)* (pp. 1396–1404). ACM. <https://doi.org/10.1145/3800000.3800215>
+
+Lu, M., Liu, R., Jin, Z., & Yuan, Q. (2026). A causal discovery and inference framework for on-demand food delivery delays. *npj Sustainable Mobility and Transport, 3*, 22. <https://doi.org/10.1038/s44333-026-00097-1>
+
+Oster, E. (2019). Unobservable selection and coefficient stability: Theory and evidence. *Journal of Business & Economic Statistics, 37*(2), 187–204. <https://doi.org/10.1080/07350015.2016.1227711>
+
+Wang, H., Zhao, L., Yan, K., Wang, X., Liang, Y., & Hao, J. (2025). Meituan: Operational-level on-demand food delivery data for the 2025 INFORMS TSL Data-Driven Research Challenge. Data description paper, INFORMS TSL Society. <https://github.com/meituan/Meituan-INFORMS-TSL-Research-Challenge>

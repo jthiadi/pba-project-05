@@ -1,0 +1,12 @@
+step,n_orders
+Raw waybill rows (dispatch records),654343
+Unique orders,568546
+Orders accepted by a courier,568546
+... with a valid delivery time,568545
+"Pre-booked orders (dropped from analysis, kept for workload)",22181
+ANALYSIS SAMPLE: completed on-demand orders,546364
+Couriers in analysis sample,4890
+Extreme orders in sample (duration > 180 min or distance > 15 km),30
+Orders in sample with missing prep time,7444
+Solo orders in sample (bundle of one),78817
+Bundled orders in sample (carried with others),467547

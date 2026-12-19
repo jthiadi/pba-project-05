@@ -1,0 +1,57 @@
+                  (1) No controls (2) + Distanc..   (3) + Courier
+Dependent Var.:           late_pp         late_pp         late_pp
+                                                                 
+Constant          11.3*** (0.170)                                
+workload_grp = 2  2.24*** (0.132) 2.53*** (0.129) 2.08*** (0.124)
+workload_grp = 3  6.35*** (0.199) 5.95*** (0.192) 5.34*** (0.178)
+workload_grp = 4+ 10.3*** (0.294) 8.90*** (0.284) 8.54*** (0.246)
+distance_km                       3.60*** (0.100) 3.99*** (0.085)
+pickup_km                                                        
+prep_min_f                                                       
+prep_missing                                                     
+Fixed-Effects:    --------------- --------------- ---------------
+da_id                          No             Yes             Yes
+day_hour                       No             Yes             Yes
+courier_id                     No              No             Yes
+_________________ _______________ _______________ _______________
+S.E.: Clustered    by: courier_id  by: courier_id  by: courier_id
+Observations              546,364         546,364         546,319
+R2                        0.01019         0.04212         0.10468
+Within R2                      --         0.01381         0.01401
+
+                  (4) + Pickup d..
+Dependent Var.:            late_pp
+                                  
+Constant                          
+workload_grp = 2   1.74*** (0.123)
+workload_grp = 3   4.98*** (0.175)
+workload_grp = 4+  8.22*** (0.239)
+distance_km        3.71*** (0.086)
+pickup_km          5.52*** (0.137)
+prep_min_f        0.059*** (0.009)
+prep_missing       9.41*** (0.798)
+Fixed-Effects:    ----------------
+da_id                          Yes
+day_hour                       Yes
+courier_id                     Yes
+_________________ ________________
+S.E.: Clustered     by: courier_id
+Observations               546,319
+R2                         0.11150
+Within R2                  0.02152
+---
+Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+                         model n_orders n_couriers         r2  within_r2
+                        <char>    <int>      <int>      <num>      <num>
+1:             (1) No controls   546364       4890 0.01018596         NA
+2:  (2) + Distance, area, hour   546364       4890 0.04211899 0.01381474
+3:               (3) + Courier   546319       4845 0.10467960 0.01400826
+4: (4) + Pickup distance, prep   546319       4845 0.11150204 0.02152162
+   area_fe hour_fe courier_fe baseline_late
+    <lgcl>  <lgcl>     <lgcl>         <num>
+1:   FALSE   FALSE      FALSE      11.33004
+2:    TRUE    TRUE      FALSE      11.33004
+3:    TRUE    TRUE       TRUE      11.32897
+4:    TRUE    TRUE       TRUE      11.32897
+
+Note: singleton fixed effects are dropped by fixest (couriers with a single order).

@@ -1,0 +1,9 @@
+panel,model,n_orders,n_couriers,r2,solo_mean
+A. Customer wait (min),(1) No controls,546364,4890,0.03172561324445,24.3795171092531
+A. Customer wait (min),"(2) + Trip, area, hour",546364,4890,0.454484332923749,24.3795171092531
+A. Customer wait (min),(3) + Courier,546319,4845,0.500448096705683,24.3742954349261
+A. Customer wait (min),"(4) Area x hour, courier",546272,4845,0.523694829618235,24.3746130823872
+B. Courier minutes per order,(1) No controls,481713,4887,0.203512033394814,19.6672604471962
+B. Courier minutes per order,"(2) + Trip, area, hour",481713,4887,0.451144742925833,19.6672604471962
+B. Courier minutes per order,(3) + Courier,481664,4838,0.581826073769729,19.6633393848602
+B. Courier minutes per order,"(4) Area x hour, courier",481620,4838,0.592032929104494,19.6637315416921

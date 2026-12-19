@@ -1,0 +1,9 @@
+measure,value
+Courier snapshots,62044
+Snapshots where counts match exactly,0.967
+Snapshots where counts differ by at most 1,0.9955
+Correlation of counts,0.993
+"Mean count, Meituan",2.0262
+"Mean count, ours",2.0121
+Orders listed by Meituan,125715
+... that our rule also counts as in hand,0.9867

@@ -1,0 +1,4 @@
+hypothesis,null,measure,estimate,se,ci_low,ci_high,statistic,p,method
+H1,Bundling adds the same customer wait at peak and off-peak,Peak minus off-peak effect on customer wait (min),1.69767230753897,0.0888673429906435,1.5234923152773,1.87185229980063,19.1034439694873,1.72384256655417e-78,"Fully interacted regression, t-test (clustered by courier)"
+H2,Bundling changes courier minutes per order equally at peak and off-peak,Peak minus off-peak effect on courier minutes per order,-1.72495758876081,0.0716748885486983,-1.86544037031626,-1.58447480720537,-24.0664146633283,5.79722178449719e-121,"Fully interacted regression, t-test (clustered by courier)"
+H3,The exchange rate is the same at peak and off-peak,Peak minus off-peak exchange rate (customer min per courier min),0.0807523302718769,0.0294938382212478,0.0257957850932086,0.13858365689421,,0.006,"Courier-cluster bootstrap, 1000 draws; two-sided p = 2 x share of draws on the other side of zero"

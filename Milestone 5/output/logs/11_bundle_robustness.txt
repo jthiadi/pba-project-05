@@ -1,0 +1,134 @@
+==== 1. Headline table ====
+                (1) No controls (2) + Trip, a..   (3) + Courier (4) Area x ho..
+Dependent Var.:    duration_min    duration_min    duration_min    duration_min
+                                                                               
+bundled         6.16*** (0.094) 5.45*** (0.055) 5.31*** (0.048) 5.19*** (0.047)
+Fixed-Effects:  --------------- --------------- --------------- ---------------
+da_id                        No             Yes             Yes              No
+day_hour                     No             Yes             Yes              No
+courier_id                   No              No             Yes             Yes
+da_id-day_hour               No              No              No             Yes
+_______________ _______________ _______________ _______________ _______________
+S.E.: Clustered  by: courier_id  by: courier_id  by: courier_id  by: courier_id
+Observations            546,364         546,364         546,319         546,272
+R2                      0.03173         0.45448         0.50045         0.52369
+---
+Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+                 (1) No controls (2) + Trip, ar..    (3) + Courier
+Dependent Var.:      courier_min      courier_min      courier_min
+                                                                  
+bundled         -7.35*** (0.083) -6.20*** (0.057) -5.36*** (0.046)
+Fixed-Effects:  ---------------- ---------------- ----------------
+da_id                         No              Yes              Yes
+day_hour                      No              Yes              Yes
+courier_id                    No               No              Yes
+da_id-day_hour                No               No               No
+_______________ ________________ ________________ ________________
+S.E.: Clustered   by: courier_id   by: courier_id   by: courier_id
+Observations             481,713          481,713          481,664
+R2                       0.20351          0.45114          0.58183
+
+                (4) Area x hou..
+Dependent Var.:      courier_min
+                                
+bundled         -5.38*** (0.047)
+Fixed-Effects:  ----------------
+da_id                         No
+day_hour                      No
+courier_id                   Yes
+da_id-day_hour               Yes
+_______________ ________________
+S.E.: Clustered   by: courier_id
+Observations             481,620
+R2                       0.59203
+---
+Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+                          panel                    model estimate     se ci_low
+                         <char>                   <char>    <num>  <num>  <num>
+1:       A. Customer wait (min)          (1) No controls     6.16 0.0944   5.97
+2:       A. Customer wait (min)   (2) + Trip, area, hour     5.45 0.0550   5.35
+3:       A. Customer wait (min)            (3) + Courier     5.31 0.0483   5.21
+4:       A. Customer wait (min) (4) Area x hour, courier     5.19 0.0470   5.09
+5: B. Courier minutes per order          (1) No controls    -7.35 0.0828  -7.52
+6: B. Courier minutes per order   (2) + Trip, area, hour    -6.20 0.0574  -6.31
+7: B. Courier minutes per order            (3) + Courier    -5.36 0.0465  -5.45
+8: B. Courier minutes per order (4) Area x hour, courier    -5.38 0.0468  -5.47
+   ci_high     p
+     <num> <num>
+1:    6.34     0
+2:    5.56     0
+3:    5.40     0
+4:    5.28     0
+5:   -7.19     0
+6:   -6.09     0
+7:   -5.27     0
+8:   -5.29     0
+                          panel                    model n_orders n_couriers
+                         <char>                   <char>    <int>      <int>
+1:       A. Customer wait (min)          (1) No controls   546364       4890
+2:       A. Customer wait (min)   (2) + Trip, area, hour   546364       4890
+3:       A. Customer wait (min)            (3) + Courier   546319       4845
+4:       A. Customer wait (min) (4) Area x hour, courier   546272       4845
+5: B. Courier minutes per order          (1) No controls   481713       4887
+6: B. Courier minutes per order   (2) + Trip, area, hour   481713       4887
+7: B. Courier minutes per order            (3) + Courier   481664       4838
+8: B. Courier minutes per order (4) Area x hour, courier   481620       4838
+       r2 solo_mean
+    <num>     <num>
+1: 0.0317      24.4
+2: 0.4545      24.4
+3: 0.5004      24.4
+4: 0.5237      24.4
+5: 0.2035      19.7
+6: 0.4511      19.7
+7: 0.5818      19.7
+8: 0.5920      19.7
+
+==== 2. Hypothesis tests ====
+H3 uses output/tables/exchange_draws.csv 
+   hypothesis estimate  ci_low ci_high         p
+       <char>    <num>   <num>   <num>     <num>
+1:         H1   1.6977  1.5235   1.872  1.72e-78
+2:         H2  -1.7250 -1.8654  -1.584 5.80e-121
+3:         H3   0.0808  0.0258   0.139  6.00e-03
+
+==== 3. Robustness of the exchange rate ====
+  running: Main 
+  running: Meal-time peak windows (11:00-14:00, 17:00-20:00) 
+  running: Drop extreme orders (over 180 min or 15 km) 
+  running: Restaurant fixed effects in solo models 
+  running: Area x day x hour fixed effects in solo models 
+                                                check    group orders saved_min
+                                               <char>   <char>  <int>     <num>
+ 1:                                              Main      All 359609      5.73
+ 2:                                              Main Off-peak 184058      4.84
+ 3:                                              Main     Peak 175551      6.67
+ 4: Meal-time peak windows (11:00-14:00, 17:00-20:00)      All 377046      5.87
+ 5: Meal-time peak windows (11:00-14:00, 17:00-20:00) Off-peak 133727      4.67
+ 6: Meal-time peak windows (11:00-14:00, 17:00-20:00)     Peak 243319      6.54
+ 7:       Drop extreme orders (over 180 min or 15 km)      All 359548      5.73
+ 8:       Drop extreme orders (over 180 min or 15 km) Off-peak 184018      4.84
+ 9:       Drop extreme orders (over 180 min or 15 km)     Peak 175530      6.66
+10:           Restaurant fixed effects in solo models      All 258802      5.63
+11:           Restaurant fixed effects in solo models Off-peak 159015      4.89
+12:           Restaurant fixed effects in solo models     Peak  99787      6.80
+13:    Area x day x hour fixed effects in solo models      All 344543      5.92
+14:    Area x day x hour fixed effects in solo models Off-peak 175651      4.97
+15:    Area x day x hour fixed effects in solo models     Peak 168892      6.90
+    extra_wait_min extra_late_pp  rate
+             <num>         <num> <num>
+ 1:           6.77          11.1  1.18
+ 2:           5.50          10.4  1.14
+ 3:           8.11          11.7  1.22
+ 4:           6.90          11.3  1.17
+ 5:           5.34          10.2  1.14
+ 6:           7.75          11.9  1.19
+ 7:           6.76          11.1  1.18
+ 8:           5.49          10.4  1.13
+ 9:           8.09          11.7  1.21
+10:           6.10          11.0  1.08
+11:           5.31          10.6  1.09
+12:           7.37          11.6  1.08
+13:           6.46          10.9  1.09
+14:           5.18          10.3  1.04
+15:           7.79          11.5  1.13

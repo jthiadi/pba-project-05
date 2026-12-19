@@ -1,0 +1,34 @@
+check,value
+waybill_rows,654343
+waybill_columns,23
+unique_order_id,568546
+unique_waybill_id,654343
+unique_courier_id,4901
+unique_da_id (delivery areas),23
+unique_poi_id (restaurants),4962
+rows_accepted (is_courier_grabbed==1),568546
+rows_not_accepted,85797
+orders_with_no_accepted_row,0
+orders_with_2plus_accepted_rows,0
+zero_platform_order_time,0
+zero_order_push_time,0
+zero_dispatch_time,1
+zero_grab_time,0
+zero_fetch_time,0
+zero_arrive_time,1
+zero_estimate_arrived_time,0
+zero_estimate_meal_prepare_time,9874
+zero_grab_lat_or_lng,0
+order placed > accepted,0
+dispatched > accepted,0
+accepted > picked up,0
+picked up > delivered,0
+promised < order placed,0
+accepted_prebook_rows,22181
+wave_rows,206748
+wave_unique_couriers,4901
+orders_listed_in_waves,568545
+accepted_orders_found_in_waves,568545
+accepted_orders_not_in_any_wave,1
+zero_wave_start_time,0
+wave_end_before_start,0
