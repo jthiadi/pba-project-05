@@ -68,7 +68,7 @@ rw  <- function(p, s, m) raw[period == p & size_grp == s & measure == m, mean]
 - **Bundling saves courier time, and customers pay for it in waiting.** Compared with the same order delivered alone, a bundled order saves the courier about **`r sprintf("%.1f", -hB())`–`r f1("All", "saved_min")` minutes** and adds about **`r sprintf("%.1f", hA())`–`r f1("All", "extra_wait_min")` minutes** to the customer's wait.
 - **The exchange rate is close to one-for-one:** between `r sprintf("%.2f", reg_rate)` and `r f2("All", "rate")` customer minutes per courier minute saved, depending on the method.
 - **Peak raises both sides.** At peak, bundling saves about `r sprintf("%.1f", -tt("H2", "estimate"))` more courier minutes *and* costs about `r sprintf("%.1f", tt("H1", "estimate"))` more customer minutes than off-peak (both p < 0.001). The exchange rate itself is about the same at peak and off-peak.
-- **Bundle size matters most.** Bundles of two cost customers *less* time than they save couriers (rate `r sprintf("%.2f", szr("All", "2", "rate"))`). From four orders on, the rate rises to `r sprintf("%.1f", szr("All", "4-6", "rate"))`–`r sprintf("%.1f", szr("All", "7+", "rate"))`.
+- **Bundle size matters most.** An order carried together with one other costs its customer *less* time than it saves the courier (rate `r sprintf("%.2f", shr("All", "2", "rate"))`). Each extra order carried at once saves more courier time but costs customers even more: the rate rises to `r sprintf("%.2f", shr("All", "5+", "rate"))` at five or more.
 :::
 
 ## 1. Overview
@@ -112,7 +112,7 @@ We also keep a second lens from our earlier milestones: the courier's workload *
 
 ### 1.4 Preview of findings
 
-Using 546,364 orders from eight days of Meituan operations, we compare bundled orders with solo orders of the same courier, in the same area and hour, over similar distances. Bundling saves couriers about as many minutes as it costs customers. Both sides are larger at peak, and the size of the bundle matters more than the time of day: pairs are a good deal, while large bundles cost customers much more than they save.
+Using 546,364 orders from eight days of Meituan operations, we compare bundled orders with solo orders of the same courier, in the same area and hour, over similar distances. Bundling saves couriers about as many minutes as it costs customers. Both sides are larger at peak, and the size of the bundle matters more than the time of day: pairs are the best deal, and each extra order carried at once costs customers more minutes than it saves the courier.
 
 ## 2. Data
 
@@ -369,35 +369,13 @@ knitr::kable(t[, .(Test = hypothesis, `Null hypothesis` = null, `Peak minus off-
 
 **Why bundle size might differ.** The first extra order shares the most travel. Each later order adds another stop for everyone already in the bundle, while saving less extra travel.
 
+**How we measure bundle size.** Our research question is about orders carried *at once*, so we measure each order's bundle size as **the most orders the courier held at the same time** while that order was in hand. This differs from the number of orders in the chain (section 2.3). If a courier takes A, takes B before A is delivered, delivers A, then takes C, the chain has three orders, but the courier never carried more than two together. For `r sprintf("%.0f%%", 100 * hvc[, sum(orders * share_chain_larger) / sum(orders)])` of bundled orders the chain is longer than the most orders held at once, and orders in chains of seven or more were carried at most `r sprintf("%.1f", hvc[size_grp == "7+", mean_held])` at a time on average.
+
+The estimator is the same as in @tbl-exchange. Customer-side effects are per order already. For the courier side, each chain's time is split between its orders: during each stretch of time, the orders in hand share the courier's minutes equally. The shares add up exactly to the chain's time, so the overall averages in @tbl-exchange do not change (`R/12_bundle_size_held.R`).
+
 ```{r}
 #| label: tbl-size
-#| tbl-cap: "Courier minutes saved, extra customer minutes and exchange rate, by bundle size (point estimates)"
-s <- copy(sz)
-s[, period := factor(period, levels = c("All", "Off-peak", "Peak"))]
-s[, size_grp := factor(size_grp, levels = c("2", "3", "4-6", "7+"), labels = c("2 orders", "3 orders", "4–6 orders", "7+ orders"))]
-setorder(s, period, size_grp)
-knitr::kable(s[, .(Period = period, `Bundle size` = size_grp, Orders = fmtn(orders),
-                   `Courier min saved` = sprintf("%.1f", saved_min),
-                   `Extra customer min` = sprintf("%.1f", extra_wait_min),
-                   `Extra late risk (pp)` = sprintf("%.1f", extra_late_pp),
-                   `Exchange rate` = sprintf("%.2f", rate))],
-             align = c("l", "l", rep("r", 5)))
-```
-
-*Solo-counterfactual estimates, same models as @tbl-exchange; point estimates without bootstrap intervals.*
-
-- **Pairs are a good deal.** A two-order bundle saves `r sprintf("%.1f", szr("All", "2", "saved_min"))` courier minutes per order and costs customers only `r sprintf("%.1f", szr("All", "2", "extra_wait_min"))` minutes, a rate *below one* (`r sprintf("%.2f", szr("All", "2", "rate"))`). At peak, pairs are the best deal of all (`r sprintf("%.2f", szr("Peak", "2", "rate"))`).
-- **By orders in the chain, savings seem to level off.** Courier savings stop growing at about `r sprintf("%.1f", szr("All", "4-6", "saved_min"))` minutes from four orders on, while customer costs reach `r sprintf("%.1f", szr("All", "7+", "extra_wait_min"))` minutes at seven or more (rate `r sprintf("%.2f", szr("All", "7+", "rate"))`).
-
-**Check: bundle size as orders carried at once.** Our bundle is a *chain* of overlapping orders. If a courier takes order A, takes B before A is delivered, delivers A, then takes C, the chain has three orders, yet the courier never carried more than two at the same time. This matters: for **`r sprintf("%.0f%%", 100 * hvc[, sum(orders * share_chain_larger) / sum(orders)])` of bundled orders the chain is larger than the most orders held at once**, and orders in chains of 7+ were carried at most `r sprintf("%.1f", hvc[size_grp == "7+", mean_held])` at a time on average. We therefore repeat the size split with **orders carried at once** (`R/12_bundle_size_held.R`):
-
-- Same estimator, same solo models.
-- Only the courier saving is split from chains to orders. During each stretch of time, every order in hand is charged an equal share of the courier's minutes.
-- Within a chain the shares add up exactly to the chain's time, so the overall averages in @tbl-exchange do not change.
-
-```{r}
-#| label: tbl-size-held
-#| tbl-cap: "By bundle size measured as orders carried at once (point estimates)"
+#| tbl-cap: "Courier minutes saved, extra customer minutes and exchange rate, by orders carried at once (point estimates)"
 h <- copy(szh)
 h[, period := factor(period, levels = c("All", "Off-peak", "Peak"))]
 h[, held_grp := factor(held_grp, levels = c("2", "3", "4", "5+"), labels = c("2 at once", "3 at once", "4 at once", "5+ at once"))]
@@ -410,12 +388,16 @@ knitr::kable(h[, .(Period = period, `Carried at once` = held_grp, Orders = fmtn(
              align = c("l", "l", rep("r", 5)))
 ```
 
-![By-size results under both measures of bundle size (same estimator).](../output/figures/fig_bundle_size_held.png){#fig-size-held}
+*Solo-counterfactual estimates, same models as @tbl-exchange; point estimates without bootstrap intervals.*
 
-- **Savings do not level off.** Measured by orders carried together, courier savings keep growing: `r sprintf("%.1f", shr("All", "2", "saved_min"))`, `r sprintf("%.1f", shr("All", "3", "saved_min"))`, `r sprintf("%.1f", shr("All", "4", "saved_min"))` and `r sprintf("%.1f", shr("All", "5+", "saved_min"))` minutes at 2, 3, 4 and 5+ orders. The flat pattern above came from long chains, not from carrying more orders at once.
-- **Customer costs grow faster.** Extra waiting rises from `r sprintf("%.1f", shr("All", "2", "extra_wait_min"))` to `r sprintf("%.1f", shr("All", "5+", "extra_wait_min"))` minutes, so the exchange rate still rises with size: from `r sprintf("%.2f", shr("All", "2", "rate"))` for pairs to `r sprintf("%.2f", shr("All", "5+", "rate"))` at 5+.
-- **Same conclusions on peak and pairs.** Pairs are still the only size with a rate at or below one (peak `r sprintf("%.2f", shr("Peak", "2", "rate"))`). Peak still saves more courier time at every size.
-- This matches Lu et al. (2026), who find delays peak around three orders, and adds the other side. Each extra order carried at once still saves courier time, but costs customers more than it saves the courier.
+- **Pairs are the best deal.** An order carried together with one other saves the courier `r sprintf("%.1f", shr("All", "2", "saved_min"))` minutes and costs its customer `r sprintf("%.1f", shr("All", "2", "extra_wait_min"))` minutes, a rate *below one* (`r sprintf("%.2f", shr("All", "2", "rate"))`). At peak, pairs are better still (`r sprintf("%.2f", shr("Peak", "2", "rate"))`); off-peak they are an even trade (`r sprintf("%.2f", shr("Off-peak", "2", "rate"))`).
+- **Bigger bundles save more courier time, but cost customers even more.** Courier savings keep growing with size, from `r sprintf("%.1f", shr("All", "2", "saved_min"))` minutes for pairs to `r sprintf("%.1f", shr("All", "5+", "saved_min"))` at five or more. Customer waits grow faster, from `r sprintf("%.1f", shr("All", "2", "extra_wait_min"))` to `r sprintf("%.1f", shr("All", "5+", "extra_wait_min"))` minutes. Going from two to three orders at once adds `r sprintf("%.1f", shr("All", "3", "extra_wait_min") - shr("All", "2", "extra_wait_min"))` customer minutes for `r sprintf("%.1f", shr("All", "3", "saved_min") - shr("All", "2", "saved_min"))` more courier minutes, so the exchange rate rises with every step: `r sprintf("%.2f", shr("All", "3", "rate"))` at three, `r sprintf("%.2f", shr("All", "4", "rate"))` at four, `r sprintf("%.2f", shr("All", "5+", "rate"))` at five or more.
+- **Peak is not a worse deal at any given size.** Peak saves more courier time at every size, and its exchange rate is slightly *lower* than off-peak at every size, most clearly for pairs. The overall peak rate in @tbl-exchange is higher only because peak has many more large bundles (`r sprintf("%.0f%%", 100 * h[period == "Peak" & held_grp %in% c("4 at once", "5+ at once"), sum(orders)] / h[period == "Peak", sum(orders)])` of peak bundled orders are carried four or more at once, against `r sprintf("%.0f%%", 100 * h[period == "Off-peak" & held_grp %in% c("4 at once", "5+ at once"), sum(orders)] / h[period == "Off-peak", sum(orders)])` off-peak). This explains why the small peak difference in the rate (H3) is not robust.
+- This matches Lu et al. (2026), who find delays peak around three orders, and adds the other side: past a pair, each extra order carried at once costs customers more minutes than it saves the courier.
+
+**Comparison: size as orders in the chain.** @fig-size-held repeats the analysis with the number of orders in the chain as the size measure. Measured that way, courier savings seem to stop growing at about `r sprintf("%.1f", szr("All", "4-6", "saved_min"))` minutes from four orders on (rate `r sprintf("%.2f", szr("All", "7+", "rate"))` at seven or more). That flat pattern comes from long chains whose orders were never all carried together, not from carrying more orders at once. Both measures agree on the main point: pairs are the best deal, and the rate rises with size.
+
+![By-size results under both measures of bundle size (same estimator). Left: orders carried at once (@tbl-size). Right: orders in the chain.](../output/figures/fig_bundle_size_held.png){#fig-size-held}
 
 ### 4.5 Other outcomes: lateness
 
@@ -525,6 +507,7 @@ The smaller peak penalty at acceptance is real, but it describes how the dispatc
 | **Hidden confounding** | The dispatcher sees real-time information we do not: live traffic, free couriers nearby, the routes couriers take. If it bundles orders that would have been slow anyway, we overstate the customer cost. Oster's δ suggests such a factor would need to be very strong, but it cannot be ruled out. | Data on courier supply and traffic at each moment; or a natural experiment, such as a change in Meituan's bundling rules |
 | **Solo orders are a selected group** | Solo orders are rare at peak (`r sprintf("%.1f", share_solo("Peak"))`% of peak orders) and may differ in ways we do not control, such as quiet corners of an area. Peak estimates rely more on the model. | Restaurant-level matching of solo and bundled orders; more weeks of data |
 | **Excluded bundles** | `r sprintf("%.0f", 100 - 100 * n_used / n_bundled)`% of bundled orders could not be used in the counterfactual method, mostly bundles containing a pre-booked order. Large bundles are more often excluded. The regression in @tbl-headline keeps almost all orders and gives a similar answer. | Model pre-booked orders separately |
+| **Splitting courier time by size** | To compare bundle sizes, each chain's courier time is shared equally between the orders in hand at each moment. This is an accounting choice: a different split (for example, by distance) would move some savings between sizes. The overall averages and all customer-side results do not depend on it. | Route-level data on which stop each minute served |
 | **What counts as courier time** | Courier time runs from acceptance to delivery. Riding back or waiting for the next order between bundles is not counted. If solo deliveries leave couriers farther from the next restaurant, bundling saves more than we measure. | Courier GPS traces |
 | **Current practice only** | The ATT describes the bundles Meituan actually made. It does not tell us what a new rule, such as a cap at three orders, would do, because other orders would then be dispatched differently. | Simulate dispatch rules using these estimates |
 | **One city, one week, one platform** | Eight days in October 2022, one city, no major weather events. | Other cities, seasons and platforms |
@@ -537,8 +520,8 @@ We asked what order bundling saves couriers and costs customers on Meituan, and 
 
 **Business significance.** The exchange rate is the price of courier time in customer time. Our results suggest three practical steps:
 
-1. **Favour small bundles.** Two-order bundles are the best deal at both peak and off-peak.
-2. **Limit bundle growth.** Beyond two or three orders carried at once, customer waits grow faster than courier savings, pushing the exchange rate well above one (and along long chains of four or more orders, per-order courier savings level off altogether). A soft cap, or a rule that a new order may not add more than a few minutes to existing customers, would protect customers at modest cost in courier time.
+1. **Favour small bundles.** Pairs are the best deal of any size, at both peak and off-peak.
+2. **Limit bundle growth.** Beyond two or three orders carried at once, each extra order adds more customer waiting than it saves courier time, pushing the exchange rate well above one. A soft cap, or a rule that a new order may not add more than a few minutes to existing customers, would protect customers at modest cost in courier time.
 3. **Watch waiting time, not only on-time rates.** Because promises already stretch for bundled and peak orders, lateness understates what customers actually lose.
 
 **Future work.** Simulating dispatch rules such as bundle caps with these estimates would show their system-wide effect. More cities and seasons, with weather and traffic data, would test how general the results are.
