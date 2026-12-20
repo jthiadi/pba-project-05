@@ -26,7 +26,7 @@ gap4 <- ci[term == "gap:workload_4+"]
 
 dodge <- position_dodge(width = .45)
 fig <- ggplot(p, aes(workload, estimate, color = period, shape = period)) +
-  geom_hline(yintercept = 0, color = "grey40", linewidth = .4) +
+  geom_hline(yintercept = 0, color = col_muted, linewidth = .4) +
   geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = .15, linewidth = .7, position = dodge) +
   geom_point(size = 3.6, position = dodge) +
   geom_text(aes(label = sprintf("+%.1f", estimate)), position = dodge, hjust = -.45,
@@ -48,6 +48,6 @@ fig <- ggplot(p, aes(workload, estimate, color = period, shape = period)) +
                                "Bars: 95%% confidence intervals from %s bootstrap resamples of couriers.",
                                "At 4+ orders the peak effect is %.1f points smaller (95%% CI %.1f to %.1f).", sep = "\n"),
                          format(B, big.mark = ","), -gap4$estimate, -gap4$ci_high, -gap4$ci_low)) +
-  theme(legend.position = "top", panel.grid.major.y = element_line(color = "grey90"))
+  theme(legend.position = "top", panel.grid.major.y = element_line(color = col_grid))
 save_fig(fig, "fig_main_effects", height = 5.6)
 cat("Saved output/figures/fig_main_effects.png using", f, "\n")

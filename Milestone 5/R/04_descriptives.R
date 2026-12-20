@@ -63,9 +63,9 @@ workload_colours <- c("1" = "#C9D8F2", "2" = "#84A6E0", "3" = col_offpeak, "4+" 
 peak_windows <- data.table(xmin = c(10.25, 16.5), xmax = c(12.5, 18.5))
 p_hour <- ggplot(by_hour, aes(hour, orders_per_day, fill = workload_grp)) +
   geom_rect(data = peak_windows, aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf),
-            inherit.aes = FALSE, fill = col_peak, alpha = .10) +
+            inherit.aes = FALSE, fill = col_yellow_soft) +   # yellow band, as on the web page
   annotate("text", x = c(11.375, 17.5), y = max(by_hour[, sum(orders_per_day), by = hour]$V1) * 1.04,
-           label = "Peak", family = font_family, color = col_peak, fontface = "bold", size = 4) +
+           label = "Peak", family = font_family, color = col_ink, fontface = "bold", size = 4) +
   geom_col(width = .85) +
   scale_fill_manual(values = workload_colours, name = "Orders in hand at acceptance") +
   scale_x_continuous(breaks = seq(0, 23, 2), labels = sprintf("%02d:00", seq(0, 23, 2)),
@@ -76,7 +76,7 @@ p_hour <- ggplot(by_hour, aes(hour, orders_per_day, fill = workload_grp)) +
                           fmt(nrow(d)), n_days),
        x = "Hour of acceptance (China time)", y = "Orders per day",
        caption = "Shaded: peak windows 10:45-13:00 and 17:00-19:00 (Meituan data paper). Workload counts orders in hand, including the new one.") +
-  theme(legend.title = element_text(size = 11), panel.grid.major.y = element_line(color = "grey90")) +
+  theme(legend.title = element_text(size = 11), panel.grid.major.y = element_line(color = col_grid)) +
   guides(fill = guide_legend(title.position = "left", nrow = 1))
 save_fig(p_hour, "fig_workload_by_hour", height = 5)
 
@@ -180,7 +180,7 @@ p_bundle <- ggplot(raw, aes(size_grp, mean, color = period, shape = period, grou
                        "(bundles with a pre-booked order left out). Customer wait: order placed to delivered.",
                        "No controls: peak and bundled orders also differ in distance, area and courier. Bars: 95% confidence intervals.",
                        sep = "\n")) +
-  theme(panel.grid.major.y = element_line(color = "grey90"))
+  theme(panel.grid.major.y = element_line(color = col_grid))
 save_fig(p_bundle, "fig_bundle_raw", height = 5.2)
 print(raw, digits = 3)
 

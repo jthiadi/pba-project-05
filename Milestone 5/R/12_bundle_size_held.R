@@ -148,7 +148,7 @@ fig <- ggplot(fig_d, aes(size, minutes, color = period, shape = period,
        x = "Bundle size", y = "Minutes per bundled order",
        caption = paste("Point estimates. Overall averages are identical under both measures; only the split by size changes.",
                        "Chains of 7+ orders were carried at most about 4 at a time on average.", sep = "\n")) +
-  theme(panel.grid.major.y = element_line(color = "grey90"), strip.text.y = element_text(size = 10))
+  theme(panel.grid.major.y = element_line(color = col_grid), strip.text.y = element_text(size = 10))
 save_fig(fig, "fig_bundle_size_held", width = 10, height = 7)
 cat("\nSaved output/figures/fig_bundle_size_held.png\n")
 sink()
