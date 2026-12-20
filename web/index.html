@@ -81,13 +81,16 @@
   .ruler .who span { display: block; font-weight: 400; font-size: 0.875rem; color: var(--muted); }
   .track { position: relative; height: 2.25rem; background:
       repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 15)); border-bottom: 1px solid var(--line); }
+  /* One block per minute. Courier blocks: Meituan yellow with a navy outline (yellow alone is too faint on white). */
   .fill {
-    --v: 1; --c: var(--ink);
+    --v: 1;
     height: 100%; width: calc(100% * var(--v) / 15);
-    background: linear-gradient(90deg, var(--c) calc(100% - 3px), transparent 0) 0 0 / calc(100% / var(--v)) 100% repeat-x;
+    background:
+      linear-gradient(90deg, transparent 2px, var(--yellow) 2px calc(100% - 5px), transparent 0) 0 2px / calc(100% / var(--v)) calc(100% - 4px) repeat-x,
+      linear-gradient(90deg, var(--ink) calc(100% - 3px), transparent 0) 0 0 / calc(100% / var(--v)) 100% repeat-x;
     transition: width 450ms cubic-bezier(.2, .7, .2, 1);
   }
-  .fill.cust { --c: var(--accent); }
+  .fill.cust { background: linear-gradient(90deg, var(--accent) calc(100% - 3px), transparent 0) 0 0 / calc(100% / var(--v)) 100% repeat-x; }
   .val { font: 700 2.1rem/1 var(--num); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
   .val small { font-size: 0.5em; font-weight: 600; margin-left: 0.1em; }
   .scale { grid-column: 2; position: relative; height: 1.2rem; font-size: 0.8125rem; color: var(--muted); margin-top: -0.5rem; }
@@ -208,7 +211,7 @@
         <title id="scene-title">A courier picks up orders at a restaurant and delivers them to houses along one street. Clocks show the courier's minutes saved and each customer's extra wait.</title>
       </svg>
       <ul class="legend">
-        <li><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="none" stroke="var(--line)" stroke-width="3"/><path d="M9 2.5 A6.5 6.5 0 0 1 15.5 9" fill="none" stroke="var(--ink)" stroke-width="3"/></svg>Courier's clock: minutes saved on each order</li>
+        <li><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="none" stroke="var(--line)" stroke-width="3"/><path d="M9 2.5 A6.5 6.5 0 0 1 15.5 9" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><path d="M9 2.5 A6.5 6.5 0 0 1 15.5 9" fill="none" stroke="var(--yellow)" stroke-width="2.5" stroke-linecap="round"/></svg>Courier's clock: minutes saved on each order</li>
         <li><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="none" stroke="var(--line)" stroke-width="3"/><path d="M9 2.5 A6.5 6.5 0 0 1 15.5 9" fill="none" stroke="var(--accent)" stroke-width="3"/></svg>Customer's clock: extra minutes of waiting</li>
         <li>A full clock is 15 minutes. Faded houses get no order.</li>
         <li class="replay-item"><button type="button" class="pill replay" id="replay">Play the delivery again</button></li>
@@ -328,12 +331,15 @@
   }
 
   // A stopwatch, like the one in the logo
-  function clock(parent, cx, cy, strokeVar) {
+  function clock(parent, cx, cy, strokeVar, outlineVar) {
     const g = el("g", {}, parent);
     el("rect", { x: cx - 6, y: cy - 27, width: 12, height: 5, rx: 2, fill: "var(--ink)" }, g);
     el("line", { x1: cx, y1: cy - 22, x2: cx, y2: cy - 19, stroke: "var(--ink)", "stroke-width": 3 }, g);
     el("circle", { cx, cy, r: 17, fill: "var(--paper)", stroke: "var(--line)", "stroke-width": 5 }, g);
-    const arc = el("path", { d: "", fill: "none", stroke: strokeVar, "stroke-width": 5, "stroke-linecap": "round" }, g);
+    // An optional darker outline under the arc keeps a pale colour (Meituan yellow) visible on white
+    const under = outlineVar ? el("path", { d: "", fill: "none", stroke: outlineVar, "stroke-width": 9, "stroke-linecap": "round" }, g) : null;
+    const top = el("path", { d: "", fill: "none", stroke: strokeVar, "stroke-width": 5, "stroke-linecap": "round" }, g);
+    const arc = under ? { setAttribute(k, v) { under.setAttribute(k, v); top.setAttribute(k, v); } } : top;
     const label = el("text", { x: cx, y: cy + 39, "text-anchor": "middle", class: "lbl" }, g);
     return { g, arc, label, cx, cy };
   }
@@ -351,7 +357,7 @@
   }
   el("path", { d: "M78 140 a27 14 0 0 0 54 0 Z", fill: "var(--ink)" }, rest);          // bowl
   el("path", { d: "M95 132 q-5 -7 0 -14 M105 132 q-5 -7 0 -14 M115 132 q-5 -7 0 -14", fill: "none", stroke: "var(--ink)", "stroke-width": 2.5, "stroke-linecap": "round" }, rest);
-  const courierClock = clock(scene, 105, 40, "var(--ink)");
+  const courierClock = clock(scene, 105, 40, "var(--yellow)", "var(--ink)");   // courier side in Meituan yellow, as in the report
 
   // Houses, each with a wait clock in the period colour
   const houses = DOOR_X.map(x => {
