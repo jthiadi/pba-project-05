@@ -121,21 +121,21 @@ print(by_chain, digits = 3)
 
 # --- 4. Figure: by-size results under both measures --------------------------------------
 fig_d <- rbind(
-  by_chain[period != "All", .(measure = "Orders in the chain (09_bundling.R)", period, size = size_grp,
+  by_chain[period != "All", .(measure = "Orders in the chain", period, size = size_grp,
                               saved_min, extra_wait_min)],
-  by_held[period != "All", .(measure = "Orders carried at once (this script)", period, size = as.character(held_grp),
+  by_held[period != "All", .(measure = "Orders carried at once", period, size = as.character(held_grp),
                              saved_min, extra_wait_min)])
 fig_d <- melt(fig_d, id.vars = c("measure", "period", "size"), variable.name = "side", value.name = "minutes")
 fig_d[, side := factor(side, levels = c("saved_min", "extra_wait_min"),
                        labels = c("Courier minutes saved per order", "Extra customer minutes per order"))]
 fig_d[, size := factor(size, levels = c("2", "3", "4", "5+", "4-6", "7+"))]
 fig_d[, period := factor(period, levels = c("Off-peak", "Peak"))]
-fig_d[, measure := factor(measure, levels = c("Orders carried at once (this script)", "Orders in the chain (09_bundling.R)"))]
+fig_d[, measure := factor(measure, levels = c("Orders carried at once", "Orders in the chain"))]
 
 fig <- ggplot(fig_d, aes(size, minutes, color = period, shape = period,
                          group = interaction(period, measure), linetype = measure)) +
   geom_line(linewidth = .8) + geom_point(size = 2.8) +
-  geom_text(aes(label = sprintf("%.1f", minutes), vjust = ifelse(period == "Peak", -.9, 1.9)),
+  geom_text(aes(label = sprintf("%.1f", minutes), vjust = ifelse(period == "Peak", -1.0, 1.9)),
             family = font_family, size = 3.1, show.legend = FALSE) +
   facet_grid(side ~ measure, scales = "free_x", space = "free_x") +
   scale_color_manual(values = period_colours) +

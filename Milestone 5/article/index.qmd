@@ -538,7 +538,7 @@ We asked what order bundling saves couriers and costs customers on Meituan, and 
 **Business significance.** The exchange rate is the price of courier time in customer time. Our results suggest three practical steps:
 
 1. **Favour small bundles.** Two-order bundles are the best deal at both peak and off-peak.
-2. **Limit bundle growth.** Beyond three or four orders, courier savings stop growing while customer waits keep rising. A soft cap, or a rule that a new order may not add more than a few minutes to existing customers, would protect customers at little cost in courier time.
+2. **Limit bundle growth.** Beyond two or three orders carried at once, customer waits grow faster than courier savings, pushing the exchange rate well above one (and along long chains of four or more orders, per-order courier savings level off altogether). A soft cap, or a rule that a new order may not add more than a few minutes to existing customers, would protect customers at modest cost in courier time.
 3. **Watch waiting time, not only on-time rates.** Because promises already stretch for bundled and peak orders, lateness understates what customers actually lose.
 
 **Future work.** Simulating dispatch rules such as bundle caps with these estimates would show their system-wide effect. More cities and seasons, with weather and traffic data, would test how general the results are.
