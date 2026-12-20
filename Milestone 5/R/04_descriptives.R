@@ -57,16 +57,16 @@ by_hour <- d[, .(orders_per_day = .N / n_days), keyby = .(hour, workload_grp)]
 by_hour[, share := orders_per_day / sum(orders_per_day), by = hour]
 fwrite(by_hour, "output/tables/workload_by_hour.csv")
 
-workload_colours <- c("1" = "#C9D8F2", "2" = "#84A6E0", "3" = col_offpeak, "4+" = "#173A78")   # light to dark blue
+workload_colours <- c("1" = "#FFF0B3", "2" = col_yellow, "3" = "#D9A400", "4+" = "#8A6500")   # pale yellow to dark amber
 # Peak windows 10:45-13:00 and 17:00-19:00. Each bar spans its hour from h - 0.5 to h + 0.5,
 # so 10:45 sits at x = 10.25, 13:00 at 12.5, 17:00 at 16.5 and 19:00 at 18.5.
 peak_windows <- data.table(xmin = c(10.25, 16.5), xmax = c(12.5, 18.5))
 p_hour <- ggplot(by_hour, aes(hour, orders_per_day, fill = workload_grp)) +
   geom_rect(data = peak_windows, aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf),
-            inherit.aes = FALSE, fill = col_yellow_soft) +   # yellow band, as on the web page
+            inherit.aes = FALSE, fill = col_grid) +   # grey band (yellow is used by the bars)
   annotate("text", x = c(11.375, 17.5), y = max(by_hour[, sum(orders_per_day), by = hour]$V1) * 1.04,
            label = "Peak", family = font_family, color = col_ink, fontface = "bold", size = 4) +
-  geom_col(width = .85) +
+  geom_col(width = .85, color = "white", linewidth = .25) +
   scale_fill_manual(values = workload_colours, name = "Orders in hand at acceptance") +
   scale_x_continuous(breaks = seq(0, 23, 2), labels = sprintf("%02d:00", seq(0, 23, 2)),
                      expand = expansion(add = .4)) +
@@ -98,9 +98,9 @@ fwrite(delay_stats, "output/tables/delay_stats.csv")
 
 p_delay <- ggplot(bins) +
   geom_rect(aes(xmin = xmin, xmax = xmax, ymin = 0, ymax = share, fill = timing),
-            color = "white", linewidth = .4) +
+            color = col_ink, linewidth = .3) +
   geom_vline(xintercept = 0, linewidth = .6, linetype = "dashed", color = col_ink) +
-  scale_fill_manual(values = c("On time or early" = col_offpeak, "Late" = col_peak),
+  scale_fill_manual(values = c("On time or early" = col_yellow, "Late" = col_peak),
                     breaks = c("On time or early", "Late")) +
   scale_x_continuous(breaks = c(-32.5, -20, -10, 0, 10, 20, 32.5),
                      labels = c("< -30", "-20", "-10", "0", "10", "20", "> 30"), expand = c(.01, 0)) +

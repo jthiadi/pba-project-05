@@ -24,8 +24,8 @@ theme_project <- function(base_size = 12) {
   theme_minimal(base_size = base_size, base_family = font_family) +
     theme(
       text = element_text(color = col_ink),
-      plot.title = element_text(face = "bold", size = base_size + 4),
-      plot.subtitle = element_text(size = base_size - 1, color = col_muted, margin = margin(b = 14)),
+      plot.title = element_text(face = "bold", size = base_size + 4, margin = margin(t = 4, b = 4)),
+      plot.subtitle = element_text(size = base_size - 1, color = col_ink, margin = margin(b = 12)),
       plot.title.position = "plot", plot.caption.position = "plot",
       plot.caption = element_text(hjust = 0, size = base_size - 3, color = col_muted, margin = margin(t = 12)),
       panel.grid.minor = element_blank(), panel.grid.major.x = element_blank(),
@@ -39,7 +39,16 @@ theme_project <- function(base_size = 12) {
 theme_set(theme_project())
 
 # Save a figure at the size used in the article
+# Meituan-style yellow band behind the title and subtitle of every figure
+yellow_header <- function(plot) {
+  g <- ggplotGrob(plot)
+  rows <- g$layout[g$layout$name %in% c("title", "subtitle"), ]
+  if (nrow(rows) == 0) return(g)
+  gtable::gtable_add_grob(g, grid::rectGrob(gp = grid::gpar(fill = col_yellow, col = NA)),
+                          t = 1, b = max(rows$b), l = 1, r = ncol(g), z = 0.5, name = "header-band")   # above the white background (z = 0), below the text
+}
+
 save_fig <- function(plot, name, width = 9, height = 5) {
-  ggsave(file.path("output/figures", paste0(name, ".png")), plot,
+  ggsave(file.path("output/figures", paste0(name, ".png")), yellow_header(plot),
          width = width, height = height, dpi = 320, bg = "white")
 }

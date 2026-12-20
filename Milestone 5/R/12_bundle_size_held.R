@@ -127,7 +127,7 @@ fig_d <- rbind(
                              saved_min, extra_wait_min)])
 fig_d <- melt(fig_d, id.vars = c("measure", "period", "size"), variable.name = "side", value.name = "minutes")
 fig_d[, side := factor(side, levels = c("saved_min", "extra_wait_min"),
-                       labels = c("Courier minutes saved per order", "Extra customer minutes per order"))]
+                       labels = c("Courier minutes saved\nper order", "Extra customer minutes\nper order"))]
 fig_d[, size := factor(size, levels = c("2", "3", "4", "5+", "4-6", "7+"))]
 fig_d[, period := factor(period, levels = c("Off-peak", "Peak"))]
 fig_d[, measure := factor(measure, levels = c("Orders carried at once", "Orders in the chain"))]
