@@ -37,6 +37,7 @@ Requires R (tested with 4.6.1) and Quarto. Run from the project root, in order:
 | `R/09_bundling.R` | **Main causal analysis**: courier minutes saved, extra customer wait, exchange rate; courier bootstrap (about 1 hour) | `exchange_rate.csv`, `exchange_by_size.csv` |
 | `R/10_exchange_figure.R` | Main figure | `fig_exchange_rate` |
 | `R/11_bundle_robustness.R` | Headline staged table, peak vs off-peak hypothesis tests, robustness of the exchange rate (run after 09) | `bundle_headline.csv`, `bundle_tests.csv`, `robust_exchange.csv` |
+| `R/12_bundle_size_held.R` | Repeats the by-size results with bundle size = orders carried **at once** (a chain A-B-C can have at most 2 at once); same estimator, overall averages unchanged | `exchange_by_held.csv`, `held_vs_chain.csv`, `fig_bundle_size_held` |
 
 `R/bundle_functions.R` holds the estimator shared by scripts 09 and 11; `R/theme.R` holds the figure style.
 

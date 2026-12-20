@@ -45,6 +45,8 @@ All `*_time` variables are Unix seconds. Day and hour use China Standard Time (U
 | **`bundled`** | 0/1 | **Treatment for the causal analysis.** 1 if `bundle_size ≥ 2` (the order shared the courier with another order at some point); 0 = **solo** order, the comparison group |
 | `bundle_start`, `bundle_end` | int | First acceptance and last delivery in the bundle |
 | `bundle_prebook` | 0/1 | 1 if the bundle contains a pre-booked order (left out of the courier-time measure) |
+| `max_held` | int | Built in `R/12_bundle_size_held.R`, not stored in `orders_clean.rds`. **Most orders the courier held at the same time** while this order was in hand. A chain A-B-C where A is delivered before C is accepted has `bundle_size` 3 but `max_held` 2. Used to split the by-size results by orders carried at once |
+| `courier_share` | min | Built in `R/12_bundle_size_held.R`. This order's share of courier time: during each stretch, the minutes are split equally between the orders in hand. Shares add up exactly to the bundle's span (first acceptance → last delivery); a solo order's share is its own carry time |
 | `carry_min` | num | Courier minutes on this order: acceptance → delivery |
 | `distance_km` | num | Straight-line (haversine) distance, restaurant → customer |
 | `pickup_km` | num | Straight-line distance, courier's location at acceptance → restaurant |
