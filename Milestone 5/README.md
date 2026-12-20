@@ -6,7 +6,7 @@ PBA course project, Group 5 (Grace Angeline Sun, Jennifer Nathania, Justin Thiad
 
 The article is `article/index.qmd` (rendered: `article/index.html`).
 
-**Interactive page:** `web/index.html`, "One more order?". Pick peak or off-peak and how many orders a courier carries at once, and see the courier minutes saved, the extra customer wait and the exchange rate, then set your own value of a courier minute to see which bundle sizes are worth making. Download or clone the folder and open the file in a browser; it needs no server or internet connection, and `web/data.js` must sit next to it.
+**Interactive page:** `web/index.html`, "One More Order". Pick peak or off-peak and how many orders a courier carries at once, and see the courier minutes saved, the extra customer wait and the exchange rate, then set your own value of a courier minute to see which bundle sizes are worth making. Download or clone the folder and open the file in a browser; it needs no server or internet connection, and `web/data.js` must sit next to it.
 
 ## Data
 

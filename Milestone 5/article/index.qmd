@@ -528,7 +528,7 @@ We asked what order bundling saves couriers and costs customers on Meituan, and 
 
 **Code and data.** All code that produces every figure and table in this report is on GitHub, in the `Milestone 5` folder of the `milestone-5` branch: <https://github.com/jthiadi/pba-project-05/tree/milestone-5/Milestone%205>. The README explains where the raw data comes from (Meituan's public repository, downloaded by `R/01_download.R`) and the order in which to run the scripts.
 
-**Interactive page.** [One more order?](../web/index.html) lets you pick peak or off-peak and how many orders a courier carries at once, and shows the results of section 4.4 on a street of deliveries. You can also set your own value of a courier minute to see which bundle sizes are worth making. The file is `web/index.html` in the repository.
+**Interactive page.** [One More Order](../web/index.html) lets you pick peak or off-peak and how many orders a courier carries at once, and shows the results of section 4.4 on a street of deliveries. You can also set your own value of a courier minute to see which bundle sizes are worth making. The file is `web/index.html` in the repository.
 
 **Data attribution.** This research was supported by data provided by Meituan. Source: [Meituan INFORMS TSL Research Challenge](https://github.com/meituan/Meituan-INFORMS-TSL-Research-Challenge).
 
