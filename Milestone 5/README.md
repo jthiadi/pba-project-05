@@ -4,8 +4,6 @@ PBA course project, Group 5 (Grace Angeline Sun, Jennifer Nathania, Justin Thiad
 
 **Research question.** When a Meituan courier carries several orders at once, how many courier minutes does bundling save per order, how many extra minutes of waiting does it add for each customer, and how does this exchange rate differ between peak and off-peak hours?
 
-The article is `article/index.qmd` (rendered: `article/index.html`).
-
 **Interactive page:** `web/index.html`, "One More Order". Pick peak or off-peak and how many orders a courier carries at once, and see the courier minutes saved, the extra customer wait and the exchange rate, then set your own value of a courier minute to see which bundle sizes are worth making. Download or clone the folder and open the file in a browser; it needs no server or internet connection, and `web/data.js` must sit next to it.
 
 ## Data
@@ -43,12 +41,6 @@ Requires R (tested with 4.6.1) and Quarto. Run from the project root, in order:
 | `R/13_web_data.R` | Exports the estimates the interactive page shows (run after 09, 11 and 12) | `web/data.js` |
 
 `R/bundle_functions.R` holds the estimator shared by scripts 09 and 11; `R/theme.R` holds the figure style.
-
-Then render the article:
-
-```
-quarto render article/index.qmd
-```
 
 For a quick test of the bootstrap scripts, set `N_BOOT=20` (results go to `*_test` files and never overwrite the full results).
 

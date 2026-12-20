@@ -11,7 +11,7 @@ pkgs <- c(
   "ggplot2",       # figures
   "scales",        # axis labels for figures
   "modelsummary",  # regression tables
-  "knitr",         # tables in the article
+  "knitr",         # tables
   "rmarkdown"      # needed by Quarto to run R chunks
 )
 

@@ -1,6 +1,6 @@
 # =============================================================================
 # theme.R
-# Shared colours and ggplot2 theme for every figure, so the article looks
+# Shared colours and ggplot2 theme for every figure, so the report looks
 # consistent. Adapted from Milestone 3 (scripts/02_plot_figures.R).
 # Use with:  source("R/theme.R")
 # =============================================================================
@@ -38,7 +38,7 @@ theme_project <- function(base_size = 12) {
 }
 theme_set(theme_project())
 
-# Save a figure at the size used in the article
+# Save a figure at the size used in the report
 # Meituan-style yellow band behind the title and subtitle of every figure
 yellow_header <- function(plot) {
   g <- ggplotGrob(plot)
