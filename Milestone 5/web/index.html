@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One More Order: The Causal Effect of Order Bundling on Courier Time and Customer Waiting, Using Meituan Data</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root {
+    --yellow: #FFD100;        /* logo yellow: highlights and selected controls, never text */
+    --yellow-soft: #FFF4C2;
+    --ink: #1E252F;           /* logo navy: all text */
+    --muted: #59626E;
+    --line: #DADEE3;
+    --road: #E6E9ED;
+    --bg: #F5F6F7;
+    --paper: #FFFFFF;
+    --peak: #FE5D33;          /* logo red-orange */
+    --offpeak: #2F67C9;
+    --accent: var(--peak);
+    --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, Roboto, sans-serif;
+    --num: "Bahnschrift", "DIN Alternate", "D-DIN", "Segoe UI", sans-serif;
+  }
+  body[data-period="Off-peak"] { --accent: var(--offpeak); }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.6 var(--sans); }
+  .page { max-width: 60rem; margin: 0 auto; padding: 0 1rem 3rem; }
+  p { margin: 0 0 0.75rem; }
+  a { color: var(--ink); text-underline-offset: 0.2em; }
+  h1, h2 { line-height: 1.2; margin: 0; }
+  h1 { font-size: clamp(2rem, 5vw, 2.75rem); font-weight: 800; letter-spacing: -0.01em; }
+  h2 { font-size: 1.375rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.875rem; }
+
+  /* Header */
+  .top { display: flex; align-items: center; gap: 1rem; padding: 1.5rem 0 1rem; }
+  .top img { width: 72px; height: 72px; flex: none; }
+  .top p { margin: 0.25rem 0 0; }
+  .subtitle { font-size: 1.0625rem; font-weight: 600; color: var(--muted); line-height: 1.35; max-width: 40rem; }
+  .intro { font-size: 1.0625rem; max-width: 42rem; margin-bottom: 1rem; }
+  .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 0; margin: 0 0 1.25rem; }
+  .steps li { display: flex; align-items: center; gap: 0.5rem; }
+  .steps b { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--yellow); font-size: 0.875rem; }
+
+  /* Panels */
+  .panel { background: var(--paper); border-radius: 16px; padding: 1.25rem; margin-bottom: 1rem; }
+
+  /* Controls */
+  .controls { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-start; margin-bottom: 1rem; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-weight: 700; padding: 0; margin-bottom: 0.4rem; }
+  .pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .pills label { position: relative; }
+  .pills input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .pill {
+    display: flex; align-items: center; gap: 0.45rem; justify-content: center;
+    min-width: 3rem; min-height: 2.75rem; padding: 0 1.1rem; border-radius: 999px;
+    border: 1.5px solid var(--line); background: var(--paper); font-weight: 600; cursor: pointer; user-select: none;
+  }
+  .pills input:checked + .pill { background: var(--yellow); border-color: var(--yellow); }
+  .pills input:focus-visible + .pill, .pill:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .hint { display: block; margin-top: 0.35rem; font-size: 0.8125rem; color: var(--muted); }
+  .replay-item { margin-left: auto; }
+  button.pill { font: inherit; font-weight: 600; color: var(--ink); }
+  button.pill:hover, .pills label:hover .pill { border-color: var(--ink); }
+  button.pill[aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); }
+
+  /* Street scene */
+  .scene { display: block; width: 100%; height: auto; border-radius: 12px; background: #FBFBFC; }
+  .scene text { font-family: var(--sans); }
+  .scene .lbl { font-size: 17px; font-weight: 700; fill: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.5rem; margin: 0.6rem 0 0; padding: 0; list-style: none; font-size: 0.875rem; color: var(--muted); }
+  .legend li { display: flex; align-items: center; gap: 0.4rem; }
+
+  /* Result: both sides on one minute ruler */
+  .ruler { margin-top: 1.5rem; display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr 6.5rem; column-gap: 1rem; row-gap: 0.9rem; align-items: center; }
+  .ruler .who { font-weight: 700; line-height: 1.3; }
+  .ruler .who span { display: block; font-weight: 400; font-size: 0.875rem; color: var(--muted); }
+  .track { position: relative; height: 2.25rem; background:
+      repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 15)); border-bottom: 1px solid var(--line); }
+  .fill {
+    --v: 1; --c: var(--ink);
+    height: 100%; width: calc(100% * var(--v) / 15);
+    background: linear-gradient(90deg, var(--c) calc(100% - 3px), transparent 0) 0 0 / calc(100% / var(--v)) 100% repeat-x;
+    transition: width 450ms cubic-bezier(.2, .7, .2, 1);
+  }
+  .fill.cust { --c: var(--accent); }
+  .val { font: 700 2.1rem/1 var(--num); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .val small { font-size: 0.5em; font-weight: 600; margin-left: 0.1em; }
+  .scale { grid-column: 2; position: relative; height: 1.2rem; font-size: 0.8125rem; color: var(--muted); margin-top: -0.5rem; }
+  .scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .scale span:first-child { transform: none; }
+  .scale span:last-child { transform: translateX(-100%); }
+  .ruler-note { grid-column: 2 / 4; margin: -0.3rem 0 0; font-size: 0.875rem; color: var(--muted); }
+  .verdict { margin: 1.5rem 0 0; font-size: 1.25rem; line-height: 1.5; max-width: 44rem; }
+  mark { background: linear-gradient(transparent 52%, var(--yellow) 52%, var(--yellow) 92%, transparent 92%); color: inherit; padding: 0 0.1em; }
+  .verdict mark { font: 700 1.3em var(--num); font-variant-numeric: tabular-nums; }
+  .late { margin: 0.5rem 0 0; font-size: 0.9375rem; color: var(--muted); max-width: 44rem; }
+
+  /* Worth it */
+  .value-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0.75rem 0; }
+  .value-row label { font-weight: 600; }
+  .value-row output { font: 700 1.4rem var(--num); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: min(18rem, 100%); accent-color: var(--ink); height: 2.75rem; cursor: pointer; }
+  input[type="range"]:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .chart-head { margin-top: 1rem; }
+  .chart-head h3 { font-size: 1rem; margin: 0; }
+  .chart-head p { margin: 0; font-size: 0.875rem; color: var(--muted); }
+  .chart-wrap { position: relative; margin-top: 0.5rem; }
+  .chart { display: block; width: 100%; height: auto; }
+  .chart text { font-family: var(--sans); fill: var(--ink); }
+  .chart .axis text { fill: var(--muted); }
+  .chart .halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+  .hit { cursor: pointer; }
+  .hit:focus { outline: none; }
+  .hit:focus-visible { outline: 3px solid var(--ink); }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--ink); color: var(--paper);
+    font-size: 0.875rem; line-height: 1.4; padding: 0.5rem 0.75rem; border-radius: 8px; max-width: 15rem;
+    transform: translate(-50%, calc(-100% - 14px)); opacity: 0; transition: opacity 120ms;
+  }
+  .tip.show { opacity: 1; }
+  .answer { margin: 1rem 0 0; font-size: 1.1875rem; line-height: 1.5; font-weight: 600; max-width: 44rem; }
+
+  details { margin-top: 1rem; }
+  summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; }
+  summary::before { content: "\25B8"; margin-right: 0.5rem; }
+  details[open] summary::before { content: "\25BE"; }
+  summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .table-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; min-width: 34rem; }
+  th, td { padding: 0.45rem 0.9rem 0.45rem 0; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+
+  .notes ul { padding-left: 1.2rem; margin: 0; max-width: 46rem; }
+  .notes li { margin-bottom: 0.5rem; }
+  footer { padding-top: 0.5rem; font-size: 0.875rem; color: var(--muted); }
+  footer p { margin-bottom: 0.3rem; }
+
+  .error { background: var(--paper); border-left: 4px solid var(--peak); border-radius: 8px; padding: 1rem 1.25rem; }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 40rem) {
+    .top img { width: 56px; height: 56px; }
+    .ruler { grid-template-columns: 1fr auto; row-gap: 0.35rem; }
+    .ruler .who { grid-column: 1 / 3; margin-top: 0.5rem; }
+    .ruler .track { grid-column: 1; }
+    .scale { grid-column: 1; margin-top: 0; }
+    .ruler-note { grid-column: 1 / 3; margin-top: 0.25rem; }
+    .val { font-size: 1.75rem; }
+    .scene .lbl { display: none; }
+    .replay-item { margin-left: 0; }
+    .panel { padding: 1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tip, .fill { transition: none; } }
+</style>
+</head>
+<body data-period="Peak">
+<main class="page">
+  <header class="top">
+    <img src="logo-mark.png" alt="One more order logo: a delivery box marked +1 inside a stopwatch">
+    <div>
+      <h1>one more order?</h1>
+      <p class="subtitle">The Causal Effect of Order Bundling on Courier Time and Customer Waiting, Using Meituan Data</p>
+    </div>
+  </header>
+
+  <p class="intro">Food couriers often carry several orders at once. That saves the courier time, but each customer waits longer for their food. This page shows how big that trade is, using 546,364 real deliveries.</p>
+  <ol class="steps">
+    <li><b>1</b> Pick the time of day</li>
+    <li><b>2</b> Pick how many orders the courier carries</li>
+    <li><b>3</b> See what the courier saves and what customers lose</li>
+  </ol>
+
+  <div id="error" class="error" hidden>
+    <p><strong>The data for this page did not load.</strong> The file <code>web/data.js</code> is missing. From the Milestone 5 folder, run <code>Rscript R/13_web_data.R</code>, then reload this page.</p>
+  </div>
+  <noscript><div class="error"><p>This page needs JavaScript. The same results are in the <a href="../article/index.html">full report</a>, section 4.4.</p></div></noscript>
+
+  <div id="app">
+    <section class="panel" aria-label="Try a delivery">
+      <form class="controls" onsubmit="return false">
+        <fieldset>
+          <legend>1. Time of day</legend>
+          <div class="pills">
+            <label><input type="radio" name="period" value="Off-peak"><span class="pill">
+              <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5.5" fill="var(--offpeak)"/></svg>Off-peak</span></label>
+            <label><input type="radio" name="period" value="Peak" checked><span class="pill">
+              <svg width="13" height="12" aria-hidden="true"><path d="M6.5 0.5 L12.5 11.5 L0.5 11.5 Z" fill="var(--peak)"/></svg>Peak (meal rush)</span></label>
+          </div>
+          <span class="hint">Peak means 10:45 to 13:00 and 17:00 to 19:00.</span>
+        </fieldset>
+        <fieldset>
+          <legend>2. Orders carried at the same time</legend>
+          <div class="pills">
+            <label><input type="radio" name="size" value="2"><span class="pill">2</span></label>
+            <label><input type="radio" name="size" value="3" checked><span class="pill">3</span></label>
+            <label><input type="radio" name="size" value="4"><span class="pill">4</span></label>
+            <label><input type="radio" name="size" value="5+"><span class="pill">5 or more</span></label>
+          </div>
+        </fieldset>
+      </form>
+
+      <svg class="scene" id="scene" viewBox="0 0 960 250" role="img" aria-labelledby="scene-title">
+        <title id="scene-title">A courier picks up orders at a restaurant and delivers them to houses along one street. Clocks show the courier's minutes saved and each customer's extra wait.</title>
+      </svg>
+      <ul class="legend">
+        <li><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="none" stroke="var(--line)" stroke-width="3"/><path d="M9 2.5 A6.5 6.5 0 0 1 15.5 9" fill="none" stroke="var(--ink)" stroke-width="3"/></svg>Courier's clock: minutes saved on each order</li>
+        <li><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" fill="none" stroke="var(--line)" stroke-width="3"/><path d="M9 2.5 A6.5 6.5 0 0 1 15.5 9" fill="none" stroke="var(--accent)" stroke-width="3"/></svg>Customer's clock: extra minutes of waiting</li>
+        <li>A full clock is 15 minutes. Faded houses get no order.</li>
+        <li class="replay-item"><button type="button" class="pill replay" id="replay">Play the delivery again</button></li>
+      </ul>
+
+      <div class="ruler" aria-live="polite">
+        <div class="who">The courier saves<span>courier time, per order</span></div>
+        <div class="track"><div class="fill" id="bar-saved"></div></div>
+        <div class="val" id="saved"></div>
+        <div class="who">Each customer waits longer<span>extra waiting, per customer</span></div>
+        <div class="track"><div class="fill cust" id="bar-wait"></div></div>
+        <div class="val" id="wait"></div>
+        <div class="scale" aria-hidden="true"><span style="left:0">0</span><span style="left:33.333%">5</span><span style="left:66.667%">10</span><span style="left:100%">15 min</span></div>
+        <p class="ruler-note">Each block is one minute. Both compare the same orders delivered one at a time.</p>
+      </div>
+      <p class="verdict" id="verdict"></p>
+      <p class="late" id="late"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="worth-title">
+      <h2 id="worth-title">Is it worth it?</h2>
+      <p>Bundling is worth it when the courier time it saves matters more than the waiting it causes. That depends on whose time you care about more.</p>
+      <div class="pills" role="group" aria-label="Choose whose time matters more">
+        <button type="button" class="pill preset" data-v="0.8" aria-pressed="false">Customers' time matters more</button>
+        <button type="button" class="pill preset" data-v="1" aria-pressed="true">Both equal</button>
+        <button type="button" class="pill preset" data-v="1.2" aria-pressed="false">Couriers' time matters more</button>
+      </div>
+      <div class="value-row">
+        <label for="value">Or set it yourself: 1 courier minute is worth</label>
+        <input type="range" id="value" min="0.6" max="1.6" step="0.01" value="1">
+        <span><output id="value-out" for="value">1.00</output> customer minutes</span>
+      </div>
+
+      <p class="answer" id="answer" aria-live="polite"></p>
+
+      <div class="chart-head">
+        <h3>Customer minutes lost for each courier minute saved</h3>
+        <p>Lower is better for customers. Filled marks are under your dashed line, so they are worth making. Tap a mark to show it on the street.</p>
+      </div>
+      <div class="chart-wrap" id="chart-wrap">
+        <svg class="chart" id="chart" viewBox="0 0 660 300" role="img" aria-labelledby="chart-title">
+          <title id="chart-title">Customer minutes lost per courier minute saved, by orders carried at once, off-peak and peak, with your chosen value as a dashed line.</title>
+        </svg>
+        <div class="tip" id="tip" role="status"></div>
+      </div>
+
+      <details>
+        <summary>Show all numbers as a table</summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Time of day</th><th scope="col">Orders at once</th><th scope="col">Orders in data</th><th scope="col">Courier min saved</th><th scope="col">Extra customer min</th><th scope="col">More often late (points)</th><th scope="col">Customer min per courier min</th></tr></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">Where these numbers come from</h2>
+      <ul>
+        <li>Each bundled order is compared with what the <em>same order</em> would have taken on its own. We estimate that from solo orders by the same courier, in the same area and hour, over a similar distance.</li>
+        <li>The numbers are averages over the bundles Meituan actually made in one city, October 17 to 24, 2022. They do not predict a single order, or what a new dispatch rule would do.</li>
+        <li id="overall-note"></li>
+        <li>To compare bundle sizes, each stretch of courier time is shared equally among the orders in hand. The customer numbers do not depend on this.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p><a href="../article/index.html">Read the full report</a> for the method, uncertainty and robustness checks. <a href="https://github.com/jthiadi/pba-project-05/tree/milestone-5/Milestone%205">Code on GitHub</a>.</p>
+      <p>A student project by PBA Group 5, not affiliated with Meituan. This research was supported by data provided by Meituan. <span id="generated"></span></p>
+    </footer>
+  </div>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  const D = window.BUNDLE_DATA;
+  if (!D) {
+    document.getElementById("error").hidden = false;
+    document.getElementById("app").hidden = true;
+    return;
+  }
+
+  const SIZES = ["2", "3", "4", "5+"];
+  const WORDS = { "2": "two", "3": "three", "4": "four", "5+": "five or more" };
+  const NS = "http://www.w3.org/2000/svg";
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const state = { period: "Peak", size: "3", value: 1 };
+
+  const row = (p, s) => D.by_held.find(r => r.period === p && r.size === s);
+  const f1 = x => x.toFixed(1);
+  const f2 = x => x.toFixed(2);
+  const fmtN = n => n.toLocaleString("en-US");
+  const colour = p => p === "Peak" ? "var(--peak)" : "var(--offpeak)";
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // ---------- Street scene ----------
+  const scene = document.getElementById("scene");
+  const DOOR_X = [360, 490, 620, 750, 880];
+  const START_X = 235;
+  const CLOCK_MIN = 15;              // a full clock face = 15 minutes
+
+  function arcPath(cx, cy, r, f) {
+    f = Math.max(0, Math.min(f, 0.9999));
+    if (f <= 0) return "";
+    const a = -Math.PI / 2 + f * 2 * Math.PI;
+    const x1 = cx + r * Math.cos(a), y1 = cy + r * Math.sin(a);
+    return `M${cx} ${cy - r} A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+
+  // A stopwatch, like the one in the logo
+  function clock(parent, cx, cy, strokeVar) {
+    const g = el("g", {}, parent);
+    el("rect", { x: cx - 6, y: cy - 27, width: 12, height: 5, rx: 2, fill: "var(--ink)" }, g);
+    el("line", { x1: cx, y1: cy - 22, x2: cx, y2: cy - 19, stroke: "var(--ink)", "stroke-width": 3 }, g);
+    el("circle", { cx, cy, r: 17, fill: "var(--paper)", stroke: "var(--line)", "stroke-width": 5 }, g);
+    const arc = el("path", { d: "", fill: "none", stroke: strokeVar, "stroke-width": 5, "stroke-linecap": "round" }, g);
+    const label = el("text", { x: cx, y: cy + 39, "text-anchor": "middle", class: "lbl" }, g);
+    return { g, arc, label, cx, cy };
+  }
+
+  // Ground: sidewalk, road, centre line
+  el("rect", { x: 0, y: 160, width: 960, height: 12, fill: "var(--road)", opacity: 0.6 }, scene);
+  el("rect", { x: 0, y: 172, width: 960, height: 64, fill: "var(--road)" }, scene);
+  el("line", { x1: 0, y1: 204, x2: 960, y2: 204, stroke: "var(--paper)", "stroke-width": 3, "stroke-dasharray": "22 18" }, scene);
+
+  // Restaurant with a yellow awning
+  const rest = el("g", {}, scene);
+  el("rect", { x: 30, y: 88, width: 150, height: 72, rx: 4, fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 3 }, rest);
+  for (let i = 0; i < 6; i++) {
+    el("rect", { x: 30 + i * 25, y: 88, width: 25, height: 18, fill: i % 2 ? "var(--paper)" : "var(--yellow)", stroke: "var(--ink)", "stroke-width": 2 }, rest);
+  }
+  el("path", { d: "M78 140 a27 14 0 0 0 54 0 Z", fill: "var(--ink)" }, rest);          // bowl
+  el("path", { d: "M95 132 q-5 -7 0 -14 M105 132 q-5 -7 0 -14 M115 132 q-5 -7 0 -14", fill: "none", stroke: "var(--ink)", "stroke-width": 2.5, "stroke-linecap": "round" }, rest);
+  const courierClock = clock(scene, 105, 40, "var(--ink)");
+
+  // Houses, each with a wait clock in the period colour
+  const houses = DOOR_X.map(x => {
+    const g = el("g", {}, scene);
+    el("path", { d: `M${x - 48} 108 L${x} 80 L${x + 48} 108 Z`, fill: "var(--road)", stroke: "var(--ink)", "stroke-width": 3, "stroke-linejoin": "round" }, g);
+    el("rect", { x: x - 38, y: 108, width: 76, height: 52, fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 3 }, g);
+    el("rect", { x: x - 10, y: 128, width: 20, height: 32, rx: 2, fill: "var(--ink)" }, g);
+    el("rect", { x: x - 30, y: 118, width: 14, height: 14, fill: "var(--road)", stroke: "var(--ink)", "stroke-width": 2 }, g);
+    const c = clock(scene, x, 34, "var(--accent)");
+    return { g, c };
+  });
+
+  // Scooter: yellow helmet and delivery box, like the logo
+  const scooter = el("g", {}, scene);
+  el("rect", { x: -26, y: 205, width: 50, height: 8, rx: 4, fill: "var(--ink)" }, scooter);
+  el("line", { x1: 22, y1: 208, x2: 32, y2: 176, stroke: "var(--ink)", "stroke-width": 5, "stroke-linecap": "round" }, scooter);
+  el("line", { x1: 26, y1: 176, x2: 40, y2: 173, stroke: "var(--ink)", "stroke-width": 5, "stroke-linecap": "round" }, scooter);
+  el("line", { x1: -6, y1: 205, x2: 2, y2: 186, stroke: "var(--ink)", "stroke-width": 6, "stroke-linecap": "round" }, scooter);
+  el("line", { x1: 0, y1: 188, x2: 4, y2: 160, stroke: "var(--ink)", "stroke-width": 8, "stroke-linecap": "round" }, scooter);
+  el("line", { x1: 4, y1: 168, x2: 30, y2: 176, stroke: "var(--ink)", "stroke-width": 5, "stroke-linecap": "round" }, scooter);
+  el("circle", { cx: 6, cy: 148, r: 11, fill: "var(--yellow)", stroke: "var(--ink)", "stroke-width": 2.5 }, scooter);
+  el("path", { d: "M8 146 h10", stroke: "var(--ink)", "stroke-width": 3, "stroke-linecap": "round" }, scooter);
+  el("rect", { x: -46, y: 164, width: 38, height: 34, rx: 3, fill: "var(--yellow)", stroke: "var(--ink)", "stroke-width": 2.5 }, scooter);
+  el("line", { x1: -46, y1: 174, x2: -8, y2: 174, stroke: "var(--ink)", "stroke-width": 2 }, scooter);
+  const boxCount = el("text", { x: -27, y: 193, "text-anchor": "middle", "font-size": 17, "font-weight": 800, fill: "var(--ink)" }, scooter);
+  el("circle", { cx: -20, cy: 222, r: 12, fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 4 }, scooter);
+  el("circle", { cx: 30, cy: 222, r: 12, fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 4 }, scooter);
+  const setScooter = x => scooter.setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
+
+  let token = 0;
+  const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  function tween(ms, fn, my) {
+    return new Promise(resolve => {
+      const t0 = performance.now();
+      function step(now) {
+        if (my !== token) return resolve(false);
+        const t = Math.min(1, (now - t0) / ms);
+        fn(t);
+        if (t < 1) requestAnimationFrame(step); else resolve(true);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function drawScene(r, n, animate) {
+    const my = ++token;
+    houses.forEach((h, i) => {
+      const used = i < n;
+      h.g.setAttribute("opacity", used ? 1 : 0.3);
+      h.c.g.setAttribute("opacity", used ? 1 : 0);
+      h.c.arc.setAttribute("d", "");
+      h.c.label.textContent = used ? `+${f1(r.extra_wait_min)} min` : "";
+    });
+    courierClock.arc.setAttribute("d", "");
+    courierClock.label.textContent = `courier \u2212${f1(r.saved_min)} min`;
+    const waitF = r.extra_wait_min / CLOCK_MIN, savedF = r.saved_min / CLOCK_MIN;
+
+    if (!animate || reduceMotion) {
+      setScooter(DOOR_X[n - 1] - 4);
+      boxCount.textContent = "0";
+      houses.slice(0, n).forEach(h => h.c.arc.setAttribute("d", arcPath(h.c.cx, h.c.cy, 17, waitF)));
+      courierClock.arc.setAttribute("d", arcPath(courierClock.cx, courierClock.cy, 17, savedF));
+      return;
+    }
+    (async () => {
+      let x = START_X;
+      setScooter(x);
+      boxCount.textContent = String(n);
+      for (let i = 0; i < n; i++) {
+        const tx = DOOR_X[i] - 4, from = x;
+        if (!await tween(Math.abs(tx - from) * 2.2, t => setScooter(from + (tx - from) * ease(t)), my)) return;
+        x = tx;
+        boxCount.textContent = String(n - i - 1);
+        const c = houses[i].c;
+        if (!await tween(420, t => c.arc.setAttribute("d", arcPath(c.cx, c.cy, 17, waitF * t)), my)) return;
+      }
+      await tween(600, t => courierClock.arc.setAttribute("d", arcPath(courierClock.cx, courierClock.cy, 17, savedF * ease(t))), my);
+    })();
+  }
+
+  // ---------- Result ----------
+  function drawResult(r) {
+    document.getElementById("saved").innerHTML = `${f1(r.saved_min)}<small>min</small>`;
+    document.getElementById("wait").innerHTML = `+${f1(r.extra_wait_min)}<small>min</small>`;
+    document.getElementById("bar-saved").style.setProperty("--v", r.saved_min.toFixed(3));
+    document.getElementById("bar-wait").style.setProperty("--v", r.extra_wait_min.toFixed(3));
+    let judge;
+    if (Math.abs(r.rate - 1) < 0.03) judge = "That is about an even trade.";
+    else if (r.rate < 1) judge = "Customers lose less time than the courier saves.";
+    else judge = "Customers lose more time than the courier saves.";
+    document.getElementById("verdict").innerHTML =
+      `For every minute the courier saves, customers wait <mark>${f2(r.rate)}</mark> minutes more. ${judge}`;
+    const when = state.period === "Peak" ? "at peak" : "off-peak";
+    document.getElementById("late").textContent =
+      `These orders are also ${f1(r.extra_late_pp)} percentage points more likely to arrive after the time the app promised. Based on ${fmtN(r.orders)} real orders carried ${WORDS[state.size]} at once ${when}.`;
+  }
+
+  // ---------- Chart: exchange rate by size, both periods ----------
+  const chart = document.getElementById("chart");
+  const tip = document.getElementById("tip");
+  const wrap = document.getElementById("chart-wrap");
+  const YTOP = 14, YBOT = 242, RMIN = 0.6, RMAX = 1.6, PL = 44;
+  // Two layouts: wide, and narrow for phones so the text stays readable
+  const LAYOUTS = {
+    wide:   { W: 660, X0: 94, XSTEP: 140, PR: 524 },
+    narrow: { W: 400, X0: 66, XSTEP: 82,  PR: 322 },
+  };
+  let L, band, ticks, thLine, thLabel, series, layoutName = "";
+  const xOf = i => L.X0 + i * L.XSTEP;
+  const yOf = r => YBOT - (r - RMIN) / (RMAX - RMIN) * (YBOT - YTOP);
+  const bandW = () => Math.min(96, L.XSTEP - 10);
+
+  function buildChart() {
+    const name = wrap.clientWidth < 560 ? "narrow" : "wide";
+    if (name === layoutName) return false;
+    layoutName = name; L = LAYOUTS[name];
+    chart.setAttribute("viewBox", `0 0 ${L.W} 300`);
+    [...chart.children].forEach(c => { if (c.tagName !== "title") c.remove(); });
+
+    band = el("rect", { y: YTOP - 6, height: YBOT - YTOP + 12, width: bandW(), fill: "var(--yellow-soft)", rx: 8 }, chart);
+    const axis = el("g", { class: "axis" }, chart);
+    ticks = [0.8, 1.0, 1.2, 1.4].map(v => {
+      el("line", { x1: PL, x2: L.PR, y1: yOf(v), y2: yOf(v), stroke: "var(--line)", "stroke-width": 1 }, axis);
+      const t = el("text", { x: PL - 8, y: yOf(v) + 5, "text-anchor": "end", "font-size": 14 }, axis);
+      t.textContent = f1(v);
+      return { v, t };
+    });
+    SIZES.forEach((s, i) => {
+      el("text", { x: xOf(i), y: YBOT + 26, "text-anchor": "middle", "font-size": 16, "font-weight": 700 }, chart).textContent = s;
+    });
+    el("text", { x: xOf(1.5), y: YBOT + 50, "text-anchor": "middle", "font-size": 14 }, axis).textContent = "orders carried at the same time";
+
+    const threshold = el("g", {}, chart);
+    thLine = el("line", { x1: PL, x2: L.PR, stroke: "var(--ink)", "stroke-width": 2, "stroke-dasharray": "6 5" }, threshold);
+    thLabel = el("text", { x: PL - 6, "text-anchor": "end", "font-size": 15, "font-weight": 700, class: "halo" }, threshold);
+
+    series = {};
+    ["Off-peak", "Peak"].forEach(p => {
+      const g = el("g", {}, chart);
+      const pts = SIZES.map((s, i) => [xOf(i), yOf(row(p, s).rate)]);
+      const line = el("polyline", { points: pts.map(q => q.join(",")).join(" "), fill: "none", stroke: colour(p), "stroke-width": 2 }, g);
+      const marks = SIZES.map((s, i) => {
+        const [x, y] = pts[i];
+        return p === "Peak"
+          ? el("path", { d: `M${x} ${y - 8} L${x + 8} ${y + 6} L${x - 8} ${y + 6} Z`, stroke: colour(p), "stroke-width": 2.5, "stroke-linejoin": "round" }, g)
+          : el("circle", { cx: x, cy: y, r: 7, stroke: colour(p), "stroke-width": 2.5 }, g);
+      });
+      const label = el("text", { x: xOf(3) + 14, "font-size": 15, "font-weight": 700 }, g);
+      label.textContent = p;
+      series[p] = { g, line, marks, label, pts };
+    });
+    // Direct labels at the right end, nudged apart so they never collide
+    const items = ["Off-peak", "Peak"].map(p => ({ p, y: series[p].pts[3][1] })).sort((a, b) => a.y - b.y);
+    if (items[1].y - items[0].y < 18) { const mid = (items[0].y + items[1].y) / 2; items[0].y = mid - 9; items[1].y = mid + 9; }
+    items.forEach(it => series[it.p].label.setAttribute("y", it.y + 5));
+
+    // Hover / focus targets, larger than the marks
+    ["Off-peak", "Peak"].forEach(p => {
+      SIZES.forEach((s, i) => {
+        const r = row(p, s);
+        const [x, y] = series[p].pts[i];
+        const desc = `${p}, ${WORDS[s]} at once: customers wait ${f2(r.rate)} minutes for each courier minute saved (${f1(r.saved_min)} saved, ${f1(r.extra_wait_min)} added)`;
+        const hit = el("circle", { cx: x, cy: y, r: 16, fill: "transparent", class: "hit", tabindex: 0, role: "button", "aria-label": desc }, chart);
+        const show = () => {
+          const box = chart.getBoundingClientRect(), wb = wrap.getBoundingClientRect();
+          const sx = box.width / L.W, sy = box.height / 300;
+          tip.innerHTML = `<strong>${p}, ${WORDS[s]} at once</strong><br>Courier saves ${f1(r.saved_min)} min<br>Each customer waits +${f1(r.extra_wait_min)} min<br>${f2(r.rate)} customer min per courier min`;
+          const left = Math.min(Math.max(box.left - wb.left + x * sx, 90), wb.width - 90);
+          tip.style.left = left + "px";
+          tip.style.top = (box.top - wb.top + y * sy) + "px";
+          tip.classList.add("show");
+        };
+        const hide = () => tip.classList.remove("show");
+        hit.addEventListener("pointerenter", show);
+        hit.addEventListener("pointerleave", hide);
+        hit.addEventListener("focus", show);
+        hit.addEventListener("blur", hide);
+        const pick = () => {
+          setState({ period: p, size: s }, true);
+          document.getElementById("scene").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+        };
+        hit.addEventListener("click", pick);
+        hit.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+      });
+    });
+    return true;
+  }
+  buildChart();
+  window.addEventListener("resize", () => { if (buildChart()) drawChart(); });
+
+  function drawChart() {
+    const v = state.value, yv = yOf(v);
+    band.setAttribute("x", xOf(SIZES.indexOf(state.size)) - bandW() / 2);
+    thLine.setAttribute("y1", yv); thLine.setAttribute("y2", yv);
+    thLabel.setAttribute("y", yv + 5); thLabel.textContent = f2(v);
+    ticks.forEach(k => k.t.setAttribute("opacity", Math.abs(yOf(k.v) - yv) < 16 ? 0 : 1));
+    ["Off-peak", "Peak"].forEach(p => {
+      const sel = p === state.period;
+      series[p].line.setAttribute("opacity", sel ? 1 : 0.4);
+      series[p].marks.forEach((m, i) => {
+        m.setAttribute("opacity", sel ? 1 : 0.4);
+        m.setAttribute("fill", row(p, SIZES[i]).rate <= v ? colour(p) : "var(--paper)");
+      });
+      series[p].label.setAttribute("font-weight", sel ? 800 : 500);
+    });
+    const tell = p => {
+      const ok = SIZES.filter(s => row(p, s).rate <= v);
+      if (ok.length === 0) return "no bundle is worth making";
+      if (ok.length === SIZES.length) return "every bundle size is worth making, even five or more at once";
+      if (ok.length === 1) return "only bundles of two are worth making";
+      return `bundles of up to ${WORDS[ok[ok.length - 1]]} orders are worth making`;
+    };
+    const a = tell("Peak"), b = tell("Off-peak");
+    document.getElementById("answer").innerHTML = a === b
+      ? `With this choice, <mark>${a}</mark>, at peak and off-peak alike.`
+      : `With this choice: at peak, <mark>${a}</mark>. Off-peak, <mark>${b}</mark>.`;
+    document.querySelectorAll(".preset").forEach(btn => btn.setAttribute("aria-pressed", String(Math.abs(+btn.dataset.v - v) < 0.005)));
+  }
+
+  // ---------- Table and notes ----------
+  const tb = document.getElementById("table-body");
+  ["Off-peak", "Peak"].forEach(p => SIZES.forEach(s => {
+    const r = row(p, s), tr = document.createElement("tr");
+    [p, s, fmtN(r.orders), f1(r.saved_min), f1(r.extra_wait_min), f1(r.extra_late_pp), f2(r.rate)].forEach((t, i) => {
+      const c = document.createElement(i < 2 ? "th" : "td");
+      if (i < 2) c.scope = "row";
+      c.textContent = t; tr.appendChild(c);
+    });
+    tb.appendChild(tr);
+  }));
+  const ov = m => D.overall.find(o => o.group === "All" && o.measure === m);
+  const s = ov("saved_min"), w = ov("extra_wait_min"), rt = ov("rate");
+  document.getElementById("overall-note").textContent =
+    `Across all bundled orders, the courier saves ${f1(s.estimate)} minutes per order (95% confidence interval ${f1(s.ci_low)} to ${f1(s.ci_high)}) and each customer waits ${f1(w.estimate)} minutes longer (${f1(w.ci_low)} to ${f1(w.ci_high)}): ${f2(rt.estimate)} customer minutes per courier minute (${f2(rt.ci_low)} to ${f2(rt.ci_high)}). The intervals come from ${fmtN(s.B)} resamples of couriers. The numbers by bundle size are point estimates.`;
+  document.getElementById("generated").textContent = `Data exported ${D.generated}.`;
+
+  // ---------- State ----------
+  function setState(change, animate) {
+    Object.assign(state, change);
+    document.body.dataset.period = state.period;
+    document.querySelector(`input[name="period"][value="${state.period}"]`).checked = true;
+    document.querySelector(`input[name="size"][value="${state.size}"]`).checked = true;
+    const r = row(state.period, state.size);
+    const n = state.size === "5+" ? 5 : Number(state.size);
+    drawScene(r, n, animate);
+    drawResult(r);
+    drawChart();
+  }
+
+  document.querySelectorAll('input[name="period"]').forEach(i => i.addEventListener("change", () => setState({ period: i.value }, true)));
+  document.querySelectorAll('input[name="size"]').forEach(i => i.addEventListener("change", () => setState({ size: i.value }, true)));
+  document.getElementById("replay").addEventListener("click", () => setState({}, true));
+  const slider = document.getElementById("value"), out = document.getElementById("value-out");
+  const setValue = v => { slider.value = v; out.textContent = f2(v); setState({ value: v }, false); };
+  slider.addEventListener("input", () => setValue(+slider.value));
+  document.querySelectorAll(".preset").forEach(btn => btn.addEventListener("click", () => setValue(+btn.dataset.v)));
+
+  setState({}, true);
+})();
+</script>
+</body>
+</html>
