@@ -57,7 +57,7 @@ by_hour <- d[, .(orders_per_day = .N / n_days), keyby = .(hour, workload_grp)]
 by_hour[, share := orders_per_day / sum(orders_per_day), by = hour]
 fwrite(by_hour, "output/tables/workload_by_hour.csv")
 
-workload_colours <- c("1" = "#BFE3E8", "2" = "#6FB7C2", "3" = col_offpeak, "4+" = "#0B3F47")
+workload_colours <- c("1" = "#C9D8F2", "2" = "#84A6E0", "3" = col_offpeak, "4+" = "#173A78")   # light to dark blue
 # Peak windows 10:45-13:00 and 17:00-19:00. Each bar spans its hour from h - 0.5 to h + 0.5,
 # so 10:45 sits at x = 10.25, 13:00 at 12.5, 17:00 at 16.5 and 19:00 at 18.5.
 peak_windows <- data.table(xmin = c(10.25, 16.5), xmax = c(12.5, 18.5))

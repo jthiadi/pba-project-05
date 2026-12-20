@@ -7,9 +7,11 @@
 
 suppressPackageStartupMessages(library(ggplot2))
 
-col_offpeak <- "#167D8D"   # teal   - off-peak / on time
-col_peak    <- "#D17828"   # orange - peak / late
-col_ink     <- "#000000"
+# Same palette as the web page (web/index.html), taken from the One More Order logo
+col_offpeak <- "#2F67C9"   # blue       - off-peak / on time
+col_peak    <- "#FE5D33"   # red-orange - peak / late (logo clock hand)
+col_ink     <- "#1E252F"   # navy       - text, and the courier side of the trade (logo outline)
+col_yellow  <- "#FFD100"   # logo yellow - highlights only, never text
 period_colours <- c("Off-peak" = col_offpeak, "Peak" = col_peak)
 
 # Times New Roman as in earlier milestones; fall back to the generic serif font if missing

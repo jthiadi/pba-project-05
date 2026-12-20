@@ -24,10 +24,12 @@ rate <- ci[group %in% c("Off-peak", "Peak") & measure == "rate"]
 rate[, period := factor(group, levels = c("Off-peak", "Peak"))]
 rate[, label := sprintf("%.2f customer min per courier min saved\n(95%% CI %.2f to %.2f)", estimate, ci_low, ci_high)]
 
-side_colours <- c("Courier minutes saved" = col_offpeak, "Extra customer wait (minutes)" = col_peak)
+# As on the web page: courier side in navy, customer side in the period colour
+p[, key := fifelse(measure == "saved_min", "Courier", as.character(period))]
+side_colours <- c("Courier" = col_ink, "Off-peak" = col_offpeak, "Peak" = col_peak)
 y_top <- max(p$ci_high, 0) * 1.25
 
-fig <- ggplot(p, aes(side, estimate, fill = side)) +
+fig <- ggplot(p, aes(side, estimate, fill = key)) +
   geom_hline(yintercept = 0, color = "grey40", linewidth = .4) +
   geom_col(width = .55) +
   geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = .12, linewidth = .7) +
